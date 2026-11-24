@@ -28,7 +28,7 @@ function jquery_ui_help($route_name, RouteMatchInterface $route_match) {
  * Declare libraries on behalf of sub-modules.
  */
 function jquery_ui_library_info_alter(array &$libraries, string $module): void {
-  $data = &drupal_static(__FUNCTION__, []);
+  static $data = [];
   if (empty($data)) {
     $data['libraries'] = json_decode(file_get_contents(__DIR__ . '/jquery_ui.libraries.data.json'), TRUE, 512, JSON_THROW_ON_ERROR);
     $data['path'] = \Drupal::service('module_handler')->getModule('jquery_ui')->getPath();

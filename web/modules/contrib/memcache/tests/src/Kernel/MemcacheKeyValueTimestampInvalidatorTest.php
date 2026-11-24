@@ -2,6 +2,8 @@
 
 namespace Drupal\Tests\memcache\Kernel;
 
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use Drupal\Core\Site\Settings;
 use Drupal\KernelTests\KernelTestBase;
 use Drupal\memcache\Driver\MemcacheDriverFactory;
@@ -22,6 +24,8 @@ use Drupal\memcache\MemcacheSettings;
  *
  * @see https://www.drupal.org/project/memcache/issues/3259354
  */
+#[Group('memcache')]
+#[RunTestsInSeparateProcesses]
 class MemcacheKeyValueTimestampInvalidatorTest extends KernelTestBase {
 
   /**

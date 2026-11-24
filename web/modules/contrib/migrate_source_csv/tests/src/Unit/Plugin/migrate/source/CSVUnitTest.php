@@ -6,12 +6,15 @@ use Drupal\migrate\Plugin\MigrationInterface;
 use Drupal\migrate_source_csv\Plugin\migrate\source\CSV;
 use Drupal\Tests\UnitTestCase;
 use org\bovigo\vfs\vfsStream;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
- * @coversDefaultClass \Drupal\migrate_source_csv\Plugin\migrate\source\CSV
- *
- * @group migrate_source_csv
+ * Unit tests the CSV source plugin.
  */
+#[CoversClass(CSV::class)]
+#[Group('migrate_source_csv')]
 class CSVUnitTest extends UnitTestCase {
 
   /**
@@ -85,8 +88,6 @@ EOD;
 
   /**
    * Tests the construction of CSV.
-   *
-   * @covers ::__construct
    */
   public function testCreate(): void {
     $configuration = [
@@ -120,8 +121,6 @@ EOD;
 
   /**
    * Tests that toString functions as expected.
-   *
-   * @covers ::__toString
    */
   public function testToString(): void {
     $configuration = [
@@ -139,10 +138,8 @@ EOD;
    *   The plugin configuration.
    * @param array $expected
    *   The expected results.
-   *
-   * @covers ::initializeIterator
-   * @dataProvider iteratorDataProvider
    */
+  #[DataProvider('iteratorDataProvider')]
   public function testInitializeIterator(array $configuration, array $expected): void {
     $file_path = $this->standardCharsPath;
     if (isset($configuration['path']) && $configuration['path'] === 'non standard') {
@@ -178,70 +175,70 @@ EOD;
         'enclosure' => '%',
         'escape' => '`',
       ],
-      'expected rows' => [
-        [
-          '1',
-          'Justin',
-          'Dean',
-          'jdean0@example.com',
-          'Indonesia',
-          '60.242.130.40',
-        ],
-        [
-          '2',
-          'Joan',
-          'Jordan',
-          'jjordan1@example.com',
-          'Thailand',
-          '137.230.209.171',
-        ],
+      'expected' => [
+      [
+        '1',
+        'Justin',
+        'Dean',
+        'jdean0@example.com',
+        'Indonesia',
+        '60.242.130.40',
+      ],
+      [
+        '2',
+        'Joan',
+        'Jordan',
+        'jjordan1@example.com',
+        'Thailand',
+        '137.230.209.171',
+      ],
       ],
     ];
     $data['standard'] = [
       'configuration' => [
         'ids' => ['ids'],
       ],
-      'expected rows' => [
-        [
-          'id' => '1',
-          'first_name' => 'Justin',
-          'last_name' => 'Dean',
-          'email' => 'jdean0@example.com',
-          'country' => 'Indonesia',
-          'ip_address' => '60.242.130.40',
-        ],
-        [
-          'id' => '2',
-          'first_name' => 'Joan',
-          'last_name' => 'Jordan',
-          'email' => 'jjordan1@example.com',
-          'country' => 'Thailand',
-          'ip_address' => '137.230.209.171',
-        ],
+      'expected' => [
+      [
+        'id' => '1',
+        'first_name' => 'Justin',
+        'last_name' => 'Dean',
+        'email' => 'jdean0@example.com',
+        'country' => 'Indonesia',
+        'ip_address' => '60.242.130.40',
+      ],
+      [
+        'id' => '2',
+        'first_name' => 'Joan',
+        'last_name' => 'Jordan',
+        'email' => 'jjordan1@example.com',
+        'country' => 'Thailand',
+        'ip_address' => '137.230.209.171',
+      ],
       ],
     ];
     $data['with defined fields'] = [
       'configuration' => [
         'ids' => ['ids'],
         'fields' => [
-          [
-            'name' => 'id',
-          ],
-          [
-            'name' => 'first_name',
-            'label' => 'First Name',
-          ],
+        [
+          'name' => 'id',
+        ],
+        [
+          'name' => 'first_name',
+          'label' => 'First Name',
+        ],
         ],
       ],
-      'expected rows' => [
-        [
-          'id' => '1',
-          'first_name' => 'Justin',
-        ],
-        [
-          'id' => '2',
-          'first_name' => 'Joan',
-        ],
+      'expected' => [
+      [
+        'id' => '1',
+        'first_name' => 'Justin',
+      ],
+      [
+        'id' => '2',
+        'first_name' => 'Joan',
+      ],
       ],
     ];
     $data['default record number field name'] = [
@@ -249,25 +246,25 @@ EOD;
         'ids' => ['id'],
         'create_record_number' => TRUE,
       ],
-      'expected rows' => [
-        [
-          'id' => '1',
-          'first_name' => 'Justin',
-          'last_name' => 'Dean',
-          'email' => 'jdean0@example.com',
-          'country' => 'Indonesia',
-          'ip_address' => '60.242.130.40',
-          'record_number' => 1,
-        ],
-        [
-          'id' => '2',
-          'first_name' => 'Joan',
-          'last_name' => 'Jordan',
-          'email' => 'jjordan1@example.com',
-          'country' => 'Thailand',
-          'ip_address' => '137.230.209.171',
-          'record_number' => 2,
-        ],
+      'expected' => [
+      [
+        'id' => '1',
+        'first_name' => 'Justin',
+        'last_name' => 'Dean',
+        'email' => 'jdean0@example.com',
+        'country' => 'Indonesia',
+        'ip_address' => '60.242.130.40',
+        'record_number' => 1,
+      ],
+      [
+        'id' => '2',
+        'first_name' => 'Joan',
+        'last_name' => 'Jordan',
+        'email' => 'jjordan1@example.com',
+        'country' => 'Thailand',
+        'ip_address' => '137.230.209.171',
+        'record_number' => 2,
+      ],
       ],
     ];
     $data['custom record number field name'] = [
@@ -277,25 +274,25 @@ EOD;
         'record_number_field' => 'MyRowNumber',
         'header_offset' => 1,
       ],
-      'expected rows' => [
-        [
-          '1' => 'id',
-          'Justin' => 'first_name',
-          'Dean' => 'last_name',
-          'jdean0@example.com' => 'email',
-          'Indonesia' => 'country',
-          '60.242.130.40' => 'ip_address',
-          'MyRowNumber' => 2,
-        ],
-        [
-          '1' => '2',
-          'Justin' => 'Joan',
-          'Dean' => 'Jordan',
-          'jdean0@example.com' => 'jjordan1@example.com',
-          'Indonesia' => 'Thailand',
-          '60.242.130.40' => '137.230.209.171',
-          'MyRowNumber' => 3,
-        ],
+      'expected' => [
+      [
+        '1' => 'id',
+        'Justin' => 'first_name',
+        'Dean' => 'last_name',
+        'jdean0@example.com' => 'email',
+        'Indonesia' => 'country',
+        '60.242.130.40' => 'ip_address',
+        'MyRowNumber' => 2,
+      ],
+      [
+        '1' => '2',
+        'Justin' => 'Joan',
+        'Dean' => 'Jordan',
+        'jdean0@example.com' => 'jjordan1@example.com',
+        'Indonesia' => 'Thailand',
+        '60.242.130.40' => '137.230.209.171',
+        'MyRowNumber' => 3,
+      ],
       ],
     ];
     return $data;
@@ -308,10 +305,8 @@ EOD;
    *   The plugin configuration.
    * @param array $expected
    *   The expected results.
-   *
-   * @covers ::getIds
-   * @dataProvider idsDataProvider
    */
+  #[DataProvider('idsDataProvider')]
   public function testGetIds(array $configuration, array $expected): void {
     $csv = new CSV($configuration + ['path' => $this->standardCharsPath], $this->pluginId, $this->pluginDefinition, $this->migration);
     $this->assertSame($expected, $csv->getIds());
@@ -350,10 +345,8 @@ EOD;
    *   The plugin configuration.
    * @param array $expected
    *   The expected results.
-   *
-   * @covers ::fields
-   * @dataProvider fieldsDataProvider
    */
+  #[DataProvider('fieldsDataProvider')]
   public function testFields(array $configuration, array $expected): void {
     $csv = new CSV($configuration + ['path' => $this->standardCharsPath], $this->pluginId, $this->pluginDefinition, $this->migration);
     $this->assertSame($expected, $csv->fields());
@@ -383,13 +376,13 @@ EOD;
       'configuration' => [
         'ids' => ['id'],
         'fields' => [
-          [
-            'name' => 'id',
-          ],
-          [
-            'name' => 'first_name',
-            'label' => 'First Name',
-          ],
+        [
+          'name' => 'id',
+        ],
+        [
+          'name' => 'first_name',
+          'label' => 'First Name',
+        ],
         ],
       ],
       'expected' => [
@@ -402,8 +395,6 @@ EOD;
 
   /**
    * Tests malformed CSV file path.
-   *
-   * @covers ::initializeIterator
    */
   public function testMalformedFilePath(): void {
     $configuration = [

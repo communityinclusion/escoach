@@ -2,14 +2,21 @@
 
 namespace Drupal\Tests\migrate_source_csv\Kernel\Plugin\migrate\source;
 
+use Drupal\migrate\Plugin\MigrationInterface;
+use Drupal\migrate\Plugin\MigrationPluginManagerInterface;
+use Drupal\migrate_source_csv\Plugin\migrate\source\CSV;
 use Drupal\node\Entity\Node;
 use Drupal\Tests\migrate\Kernel\MigrateTestBase;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
- * @coversDefaultClass \Drupal\migrate_source_csv\Plugin\migrate\source\CSV
- *
- * @group migrate_source_csv
+ * Tests the CSV source plugin.
  */
+#[CoversClass(CSV::class)]
+#[Group('migrate_source_csv')]
+#[RunTestsInSeparateProcesses]
 class CSVTest extends MigrateTestBase {
 
   /**
@@ -34,9 +41,10 @@ class CSVTest extends MigrateTestBase {
     $this->installEntitySchema('node');
     $this->installConfig(['migrate_source_csv_test']);
 
-    /** @var \Drupal\migrate\Plugin\MigrationPluginManagerInterface $migrationManager */
     $migrationManager = $this->container->get('plugin.manager.migration');
+    assert($migrationManager instanceof MigrationPluginManagerInterface);
     $migration = $migrationManager->createInstance('migrate_csv_test');
+    assert($migration instanceof MigrationInterface);
     $this->executeMigration($migration);
     $node = Node::load(1);
     $this->assertEquals($node->label(), 'Justin Dean');

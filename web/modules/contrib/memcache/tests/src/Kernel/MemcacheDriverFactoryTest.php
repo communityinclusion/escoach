@@ -2,6 +2,8 @@
 
 namespace Drupal\Tests\memcache\Kernel;
 
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use Drupal\KernelTests\KernelTestBase;
 use Drupal\memcache\Driver\MemcacheDriverFactory;
 use Drupal\memcache\MemcacheException;
@@ -14,6 +16,8 @@ use Drupal\memcache\MemcacheSettings;
  *
  * @coversDefaultClass \Drupal\memcache\Driver\MemcacheDriverFactory
  */
+#[Group('memcache')]
+#[RunTestsInSeparateProcesses]
 class MemcacheDriverFactoryTest extends KernelTestBase {
 
   /**

@@ -2,6 +2,8 @@
 
 namespace Drupal\Tests\memcache\Unit;
 
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Drupal\memcache\Connection\ServerAddress;
 use Drupal\Tests\UnitTestCase;
 
@@ -11,6 +13,7 @@ use Drupal\Tests\UnitTestCase;
  * @coversDefaultClass \Drupal\memcache\Connection\ServerAddress
  * @group memcache
  */
+#[Group('memcache')]
 class ServerAddressTest extends UnitTestCase {
 
   /**
@@ -19,6 +22,7 @@ class ServerAddressTest extends UnitTestCase {
    * @covers ::parse
    * @dataProvider providerParse
    */
+  #[DataProvider('providerParse')]
   public function testParse($server_path, $expected_host, $expected_port) {
     $this->assertSame([$expected_host, $expected_port], ServerAddress::parse($server_path));
   }
@@ -54,6 +58,7 @@ class ServerAddressTest extends UnitTestCase {
    * @covers ::parse
    * @dataProvider providerMalformed
    */
+  #[DataProvider('providerMalformed')]
   public function testMalformed($server_path) {
     $this->expectException(\InvalidArgumentException::class);
     $this->expectExceptionMessage('is not a valid memcache server address');

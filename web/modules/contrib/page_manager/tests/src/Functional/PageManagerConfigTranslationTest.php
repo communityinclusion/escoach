@@ -2,6 +2,8 @@
 
 namespace Drupal\Tests\page_manager\Functional;
 
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use Drupal\language\Entity\ConfigurableLanguage;
 use Drupal\page_manager\Entity\PageVariant;
 use Drupal\Tests\BrowserTestBase;
@@ -11,6 +13,8 @@ use Drupal\Tests\BrowserTestBase;
  *
  * @group page_manager
  */
+#[Group('page_manager')]
+#[RunTestsInSeparateProcesses]
 class PageManagerConfigTranslationTest extends BrowserTestBase {
 
   /**

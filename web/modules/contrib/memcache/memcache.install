@@ -5,6 +5,9 @@
  * Install, update and uninstall hooks for the Memcache module.
  */
 
+use Drupal\Component\Utility\DeprecationHelper;
+use Drupal\Core\Extension\Requirement\RequirementSeverity;
+use Drupal\Core\Hook\Attribute\LegacyRequirementsHook;
 use Drupal\Core\Site\Settings;
 use Drupal\Core\StringTranslation\ByteSizeMarkup;
 use Drupal\memcache\Connection\AsciiAuthenticator;
@@ -13,7 +16,14 @@ use Drupal\memcache\Driver\MemcachedDriver;
 
 /**
  * Implements hook_requirements().
+ *
+ * Only Drupal 10 to 11.2 run this. From 11.3 the attribute below makes core
+ * skip it in favour of \Drupal\memcache\Hook\MemcacheRequirementsHooks and
+ * \Drupal\memcache\Install\Requirements\MemcacheRequirements, which call the
+ * same _memcache_requirements() helper. Remove it together with Drupal 10 and
+ * 11.1 support.
  */
+#[LegacyRequirementsHook]
 function memcache_requirements($phase) {
   return _memcache_requirements($phase, extension_loaded('memcache'), extension_loaded('memcached'));
 }
@@ -46,7 +56,7 @@ function _memcache_requirements($phase, $memcache, $memcached) {
     // is used.
     if (_memcache_settings_disabled()) {
       $requirements['memcache_disabled']['title'] = t('Memcache');
-      $requirements['memcache_disabled']['severity'] = REQUIREMENT_INFO;
+      $requirements['memcache_disabled']['severity'] = DeprecationHelper::backwardsCompatibleCall(\Drupal::VERSION, '11.2.0', fn() => RequirementSeverity::Info, fn() => REQUIREMENT_INFO);
       $requirements['memcache_disabled']['value'] = t('Disabled');
       $requirements['memcache_disabled']['description'] = t("\$settings['memcache']['servers'] and \$settings['memcache']['bins'] are both empty arrays, so no caches are served by memcache on this environment.");
       return $requirements;
@@ -54,7 +64,7 @@ function _memcache_requirements($phase, $memcache, $memcached) {
 
     if (!$memcache && !$memcached) {
       $requirements['memcache_extension']['title'] = t('Memcache');
-      $requirements['memcache_extension']['severity'] = REQUIREMENT_ERROR;
+      $requirements['memcache_extension']['severity'] = DeprecationHelper::backwardsCompatibleCall(\Drupal::VERSION, '11.2.0', fn() => RequirementSeverity::Error, fn() => REQUIREMENT_ERROR);
       $requirements['memcache_extension']['value'] = t('Extensions not available');
       $requirements['memcache_extension']['description'] = t('Either the <a href="http://php.net/manual/en/book.memcache.php">memcache</a> or <a href="http://php.net/manual/en/book.memcached.php">memcached</a> extensions must be installed in order to use memcache integration.');
 
@@ -70,7 +80,7 @@ function _memcache_requirements($phase, $memcache, $memcached) {
     if ($memcache) {
       // @todo consider adding minimum version requirement for extensions.
       $requirements['memcache_extension_version']['title'] = t('Memcache PHP extension');
-      $requirements['memcache_extension_version']['severity'] = REQUIREMENT_OK;
+      $requirements['memcache_extension_version']['severity'] = DeprecationHelper::backwardsCompatibleCall(\Drupal::VERSION, '11.2.0', fn() => RequirementSeverity::OK, fn() => REQUIREMENT_OK);
       $requirements['memcache_extension_version']['value'] = phpversion('memcache');
       $requirements['memcache_extension_version']['description'] = t('Version of the <a href=":url">memcache</a> PHP extension. This is the client library, not the memcached server.', [':url' => 'https://www.php.net/manual/en/book.memcache.php']);
     }
@@ -122,13 +132,13 @@ function _memcache_settings_disabled() {
 function _memcache_requirements_memcached_version($version, $php_version_id) {
   $requirement = [
     'title' => t('Memcached PHP extension'),
-    'severity' => REQUIREMENT_OK,
+    'severity' => DeprecationHelper::backwardsCompatibleCall(\Drupal::VERSION, '11.2.0', fn() => RequirementSeverity::OK, fn() => REQUIREMENT_OK),
     'value' => $version,
     'description' => t('Version of the <a href=":url">memcached</a> PHP extension. This is the client library, not the memcached server.', [':url' => 'https://www.php.net/manual/en/book.memcached.php']),
   ];
 
   if ($php_version_id >= 80100 && version_compare($version, MemcachedDriver::MINIMUM_EXTENSION_VERSION, '<')) {
-    $requirement['severity'] = REQUIREMENT_ERROR;
+    $requirement['severity'] = DeprecationHelper::backwardsCompatibleCall(\Drupal::VERSION, '11.2.0', fn() => RequirementSeverity::Error, fn() => REQUIREMENT_ERROR);
     $requirement['description'] = t('The memcached extension @version is not supported on PHP @php: releases before @minimum store float values with the wrong sign, so cache clears and cache tag invalidations are silently ignored. Upgrade the memcached extension to @minimum or later.', [
       '@version' => $version,
       '@php' => sprintf('%d.%d', intdiv($php_version_id, 10000), intdiv($php_version_id, 100) % 100),
@@ -137,6 +147,52 @@ function _memcache_requirements_memcached_version($version, $php_version_id) {
   }
 
   return $requirement;
+}
+
+/**
+ * Returns which servers answer, reusing a recent probe outside the report.
+ *
+ * Core runs every module's runtime requirements on the configuration overview
+ * page (admin/config) for users who may administer the site, to decide
+ * whether to show the "problems were detected" message. Probing a server that
+ * is down waits out status_connect_timeout, so probing on every one of those
+ * page views makes each of them a second slower per dead server. Outside the
+ * status report, reuse a result that is at most status_check_interval seconds
+ * old instead. The status report itself, and anything without a route such as
+ * drush, always probe so that the report is never stale.
+ *
+ * @param \Drupal\memcache\Driver\MemcacheDriverFactory $factory
+ *   The driver factory to probe with.
+ *
+ * @return bool[]
+ *   TRUE when the server answered, keyed by configured server address.
+ *
+ * @see \Drupal\system\Controller\SystemController::overview()
+ */
+function _memcache_requirements_server_status(MemcacheDriverFactory $factory) {
+  $settings = \Drupal::service('memcache.settings');
+  $interval = (int) $settings->get('status_check_interval', 60);
+  $route = \Drupal::routeMatch()->getRouteName();
+  $reuse = $interval > 0 && $route !== NULL && $route !== 'system.status';
+
+  // The key value store is in the database, so it is available while every
+  // memcache server is down, and it expires entries on its own.
+  $store = \Drupal::keyValueExpirable('memcache.server_status');
+  $key = hash('sha256', serialize([
+    array_keys($factory->getServers()),
+    $settings->get('status_connect_timeout'),
+  ]));
+
+  if ($reuse && ($results = $store->get($key)) !== NULL) {
+    return $results;
+  }
+
+  $results = $factory->checkServers();
+  if ($interval > 0) {
+    $store->setWithExpire($key, $results, $interval);
+  }
+
+  return $results;
 }
 
 /**
@@ -159,7 +215,7 @@ function _memcache_requirements_servers() {
     /** @var \Drupal\memcache\Driver\MemcacheDriverFactory $factory */
     $factory = \Drupal::service('memcache.factory');
 
-    $results = $factory->checkServers();
+    $results = _memcache_requirements_server_status($factory);
 
     // A preferred extension that is not installed is silently ignored in
     // favour of whichever one is, which is easy to miss when debugging.
@@ -167,7 +223,7 @@ function _memcache_requirements_servers() {
     if ($preferred && strcasecmp($preferred, $factory->getExtension()) !== 0) {
       $requirements['memcache_extension_preferred'] = [
         'title' => t('Memcache extension'),
-        'severity' => REQUIREMENT_WARNING,
+        'severity' => DeprecationHelper::backwardsCompatibleCall(\Drupal::VERSION, '11.2.0', fn() => RequirementSeverity::Warning, fn() => REQUIREMENT_WARNING),
         'value' => t('Using %actual', ['%actual' => $factory->getExtension()]),
         'description' => t("\$settings['memcache']['extension'] requests %preferred, but that extension is not installed. %actual is being used instead.", [
           '%preferred' => $preferred,
@@ -177,14 +233,14 @@ function _memcache_requirements_servers() {
     }
   }
   catch (\Throwable $e) {
-    $requirements['memcache_servers']['severity'] = REQUIREMENT_ERROR;
+    $requirements['memcache_servers']['severity'] = DeprecationHelper::backwardsCompatibleCall(\Drupal::VERSION, '11.2.0', fn() => RequirementSeverity::Error, fn() => REQUIREMENT_ERROR);
     $requirements['memcache_servers']['value'] = t('Configuration error');
     $requirements['memcache_servers']['description'] = t('The memcache configuration could not be loaded: @message', ['@message' => $e->getMessage()]);
     return $requirements;
   }
 
   if (!$results) {
-    $requirements['memcache_servers']['severity'] = REQUIREMENT_WARNING;
+    $requirements['memcache_servers']['severity'] = DeprecationHelper::backwardsCompatibleCall(\Drupal::VERSION, '11.2.0', fn() => RequirementSeverity::Warning, fn() => REQUIREMENT_WARNING);
     $requirements['memcache_servers']['value'] = t('None configured');
     $requirements['memcache_servers']['description'] = t("No memcache servers are configured, so no caches are being served by memcache. Set \$settings['memcache']['servers'] in settings.php.");
     return $requirements;
@@ -196,7 +252,7 @@ function _memcache_requirements_servers() {
   $total = count($results);
 
   if ($failed) {
-    $requirements['memcache_servers']['severity'] = REQUIREMENT_ERROR;
+    $requirements['memcache_servers']['severity'] = DeprecationHelper::backwardsCompatibleCall(\Drupal::VERSION, '11.2.0', fn() => RequirementSeverity::Error, fn() => REQUIREMENT_ERROR);
     $requirements['memcache_servers']['value'] = t('@failed of @total unreachable', [
       '@failed' => count($failed),
       '@total' => $total,
@@ -208,7 +264,7 @@ function _memcache_requirements_servers() {
     return $requirements;
   }
 
-  $requirements['memcache_servers']['severity'] = REQUIREMENT_OK;
+  $requirements['memcache_servers']['severity'] = DeprecationHelper::backwardsCompatibleCall(\Drupal::VERSION, '11.2.0', fn() => RequirementSeverity::OK, fn() => REQUIREMENT_OK);
   $requirements['memcache_servers']['value'] = \Drupal::translation()->formatPlural($total, '1 server available', '@count servers available');
   $requirements['memcache_servers']['description'] = t('Connected to %servers.', ['%servers' => implode(', ', array_keys($results))]);
 
@@ -216,7 +272,7 @@ function _memcache_requirements_servers() {
   // problems a connection check cannot see, such as a failing SASL handshake
   // or a server that refuses to store anything.
   if ($error = _memcache_requirements_roundtrip()) {
-    $requirements['memcache_servers']['severity'] = REQUIREMENT_ERROR;
+    $requirements['memcache_servers']['severity'] = DeprecationHelper::backwardsCompatibleCall(\Drupal::VERSION, '11.2.0', fn() => RequirementSeverity::Error, fn() => REQUIREMENT_ERROR);
     $requirements['memcache_servers']['value'] = t('Not storing data');
     $requirements['memcache_servers']['description'] = $error;
   }
@@ -256,14 +312,14 @@ function _memcache_requirements_ascii_auth(MemcacheDriverFactory $factory) {
     $authenticator = AsciiAuthenticator::fromSettings($settings);
   }
   catch (\Throwable $e) {
-    $requirements['memcache_ascii_auth']['severity'] = REQUIREMENT_ERROR;
+    $requirements['memcache_ascii_auth']['severity'] = DeprecationHelper::backwardsCompatibleCall(\Drupal::VERSION, '11.2.0', fn() => RequirementSeverity::Error, fn() => REQUIREMENT_ERROR);
     $requirements['memcache_ascii_auth']['value'] = t('Misconfigured');
     $requirements['memcache_ascii_auth']['description'] = $e->getMessage();
     return $requirements;
   }
 
   if ($factory->getExtension() !== \Memcached::class) {
-    $requirements['memcache_ascii_auth']['severity'] = REQUIREMENT_ERROR;
+    $requirements['memcache_ascii_auth']['severity'] = DeprecationHelper::backwardsCompatibleCall(\Drupal::VERSION, '11.2.0', fn() => RequirementSeverity::Error, fn() => REQUIREMENT_ERROR);
     $requirements['memcache_ascii_auth']['value'] = t('Unsupported extension');
     $requirements['memcache_ascii_auth']['description'] = t('ASCII protocol authentication is only available with the Memcached PECL extension; the site is using %extension, which cannot authenticate and will be refused by the servers.', ['%extension' => $factory->getExtension()]);
     return $requirements;
@@ -271,7 +327,7 @@ function _memcache_requirements_ascii_auth(MemcacheDriverFactory $factory) {
 
   $options = $settings->get('options', []);
   if ($settings->get('sasl') || !empty($options[\Memcached::OPT_BINARY_PROTOCOL])) {
-    $requirements['memcache_ascii_auth']['severity'] = REQUIREMENT_ERROR;
+    $requirements['memcache_ascii_auth']['severity'] = DeprecationHelper::backwardsCompatibleCall(\Drupal::VERSION, '11.2.0', fn() => RequirementSeverity::Error, fn() => REQUIREMENT_ERROR);
     $requirements['memcache_ascii_auth']['value'] = t('Conflicting settings');
     $requirements['memcache_ascii_auth']['description'] = t("ASCII protocol authentication is enabled together with SASL or the binary protocol. A memcached server started with -Y disables the binary protocol, so remove \$settings['memcache']['sasl'] and Memcached::OPT_BINARY_PROTOCOL, or remove \$settings['memcache']['ascii_auth'].");
     return $requirements;
@@ -282,7 +338,7 @@ function _memcache_requirements_ascii_auth(MemcacheDriverFactory $factory) {
   $not_required = array_keys($results, 'not_required', TRUE);
 
   if ($rejected) {
-    $requirements['memcache_ascii_auth']['severity'] = REQUIREMENT_ERROR;
+    $requirements['memcache_ascii_auth']['severity'] = DeprecationHelper::backwardsCompatibleCall(\Drupal::VERSION, '11.2.0', fn() => RequirementSeverity::Error, fn() => REQUIREMENT_ERROR);
     $requirements['memcache_ascii_auth']['value'] = t('Credentials rejected');
     $requirements['memcache_ascii_auth']['description'] = t("The memcache server(s) at %servers refused the user %user configured in \$settings['memcache']['ascii_auth']. Every operation on them fails until the credentials match an entry in the server's authfile.", [
       '%servers' => implode(', ', $rejected),
@@ -292,7 +348,7 @@ function _memcache_requirements_ascii_auth(MemcacheDriverFactory $factory) {
   }
 
   if ($not_required) {
-    $requirements['memcache_ascii_auth']['severity'] = REQUIREMENT_WARNING;
+    $requirements['memcache_ascii_auth']['severity'] = DeprecationHelper::backwardsCompatibleCall(\Drupal::VERSION, '11.2.0', fn() => RequirementSeverity::Warning, fn() => REQUIREMENT_WARNING);
     $requirements['memcache_ascii_auth']['value'] = t('Not enforced');
     $requirements['memcache_ascii_auth']['description'] = t('The memcache server(s) at %servers accept commands without authenticating, so they were not started with the -Y option and the configured credentials protect nothing. Start memcached with -Y and an authfile containing the configured user.', [
       '%servers' => implode(', ', $not_required),
@@ -319,7 +375,7 @@ function _memcache_requirements_ascii_auth(MemcacheDriverFactory $factory) {
   }
 
   if ($old) {
-    $requirements['memcache_ascii_auth']['severity'] = REQUIREMENT_ERROR;
+    $requirements['memcache_ascii_auth']['severity'] = DeprecationHelper::backwardsCompatibleCall(\Drupal::VERSION, '11.2.0', fn() => RequirementSeverity::Error, fn() => REQUIREMENT_ERROR);
     $requirements['memcache_ascii_auth']['value'] = t('Unsupported memcached version');
     $requirements['memcache_ascii_auth']['description'] = t('ASCII protocol authentication needs memcached @minimum or later; %servers report an older release.', [
       '@minimum' => AsciiAuthenticator::MINIMUM_SERVER_VERSION,
@@ -328,7 +384,7 @@ function _memcache_requirements_ascii_auth(MemcacheDriverFactory $factory) {
     return $requirements;
   }
 
-  $requirements['memcache_ascii_auth']['severity'] = $unpatched ? REQUIREMENT_WARNING : REQUIREMENT_OK;
+  $requirements['memcache_ascii_auth']['severity'] = $unpatched ? DeprecationHelper::backwardsCompatibleCall(\Drupal::VERSION, '11.2.0', fn() => RequirementSeverity::Warning, fn() => REQUIREMENT_WARNING) : DeprecationHelper::backwardsCompatibleCall(\Drupal::VERSION, '11.2.0', fn() => RequirementSeverity::OK, fn() => REQUIREMENT_OK);
   $requirements['memcache_ascii_auth']['value'] = t('Authenticated as %user', ['%user' => $authenticator->getUsername()]);
   $requirements['memcache_ascii_auth']['description'] = $unpatched
     ? t('memcached @recommended or later is recommended for ASCII protocol authentication: earlier releases can spin on the CPU while waiting for the credentials. %servers report an older release.', [
@@ -368,7 +424,7 @@ function _memcache_requirements_memory(MemcacheDriverFactory $factory) {
   }
 
   if (!$stats) {
-    $requirements['memcache_memory']['severity'] = REQUIREMENT_OK;
+    $requirements['memcache_memory']['severity'] = DeprecationHelper::backwardsCompatibleCall(\Drupal::VERSION, '11.2.0', fn() => RequirementSeverity::OK, fn() => REQUIREMENT_OK);
     $requirements['memcache_memory']['value'] = t('Not available');
     $requirements['memcache_memory']['description'] = t('The memcache servers did not report any statistics. This is expected when connecting through a proxy such as twemproxy, which does not implement the stats command.');
     return $requirements;
@@ -389,17 +445,17 @@ function _memcache_requirements_memory(MemcacheDriverFactory $factory) {
 
     $servers[] = t('@server: @used of @limit used (@percent%), @evictions evictions', [
       '@server' => $server,
-      '@used' => _memcache_requirements_format_size($server_used),
-      '@limit' => _memcache_requirements_format_size($server_limit),
+      '@used' => ByteSizeMarkup::create($server_used),
+      '@limit' => ByteSizeMarkup::create($server_limit),
       '@percent' => number_format($server_limit ? $server_used / $server_limit * 100 : 0, 1),
       '@evictions' => number_format($server_evictions),
     ]);
   }
 
-  $requirements['memcache_memory']['severity'] = REQUIREMENT_OK;
+  $requirements['memcache_memory']['severity'] = DeprecationHelper::backwardsCompatibleCall(\Drupal::VERSION, '11.2.0', fn() => RequirementSeverity::OK, fn() => REQUIREMENT_OK);
   $requirements['memcache_memory']['value'] = t('@used of @limit used (@percent%)', [
-    '@used' => _memcache_requirements_format_size($used),
-    '@limit' => _memcache_requirements_format_size($limit),
+    '@used' => ByteSizeMarkup::create($used),
+    '@limit' => ByteSizeMarkup::create($limit),
     '@percent' => number_format($limit ? $used / $limit * 100 : 0, 1),
   ]);
 
@@ -412,7 +468,7 @@ function _memcache_requirements_memory(MemcacheDriverFactory $factory) {
   // memory limit has been hit at some point. Sites that deliberately size
   // memcache to evict can turn the warning off.
   if ($evictions > 0 && \Drupal::service('memcache.settings')->get('report_evictions', TRUE)) {
-    $requirements['memcache_memory']['severity'] = REQUIREMENT_WARNING;
+    $requirements['memcache_memory']['severity'] = DeprecationHelper::backwardsCompatibleCall(\Drupal::VERSION, '11.2.0', fn() => RequirementSeverity::Warning, fn() => REQUIREMENT_WARNING);
     $description = [
       '#type' => 'inline_template',
       '#template' => '{{ message }}{{ servers }}',
@@ -428,25 +484,6 @@ function _memcache_requirements_memory(MemcacheDriverFactory $factory) {
   $requirements['memcache_memory']['description'] = $description;
 
   return $requirements;
-}
-
-/**
- * Formats a byte count for the status report across supported core versions.
- *
- * @param int $size
- *   The size in bytes.
- *
- * @return \Drupal\Component\Render\MarkupInterface|string
- *   The formatted size.
- */
-function _memcache_requirements_format_size($size) {
-  if (class_exists(ByteSizeMarkup::class)) {
-    return ByteSizeMarkup::create($size);
-  }
-
-  // Removed in Drupal 11, but the only option before Drupal 10.2.
-  // @phpstan-ignore-next-line
-  return format_size($size);
 }
 
 /**

@@ -2,6 +2,9 @@
 
 namespace Drupal\Tests\page_manager\Kernel;
 
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Drupal\Component\Utility\UrlHelper;
 use Drupal\Core\Routing\RouteObjectInterface;
 use Drupal\entity_test\Entity\EntityTest;
@@ -15,6 +18,8 @@ use Symfony\Component\HttpFoundation\Request;
  *
  * @group PageManager
  */
+#[Group('PageManager')]
+#[RunTestsInSeparateProcesses]
 class PageManagerRoutingTest extends EntityKernelTestBase {
 
   /**
@@ -109,6 +114,7 @@ class PageManagerRoutingTest extends EntityKernelTestBase {
    *
    * @dataProvider providerTestRouteFilter
    */
+  #[DataProvider('providerTestRouteFilter')]
   public function testRouteFilter($path, $expected) {
     $request = Request::create($path);
     // \Drupal\Core\StackMiddleware\NegotiationMiddleware usually handles query

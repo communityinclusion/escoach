@@ -410,8 +410,7 @@ class MemcacheStatisticsController extends ControllerBase {
           // Format timestamp when viewing cachedump of individual slabs.
           if ($current_type == 'slabs' && $user->hasPermission('access slab cachedump') && !empty($slab) && $k == 0) {
             $k = $this->t('Size');
-            // @phpstan-ignore-next-line
-            $v = class_exists(ByteSizeMarkup::class) ? ByteSizeMarkup::create($v) : format_size($v);
+            $v = ByteSizeMarkup::create($v);
           }
           elseif ($current_type == 'slabs' && $user->hasPermission('access slab cachedump') && !empty($slab) && $k == 1) {
             $k = $this->t('Expire');

@@ -199,10 +199,8 @@ class MemcacheStatsObject implements MemcacheStatsInterface {
     return $this->t(
       '@to:@from (@written% to cache)',
       [
-        // @phpstan-ignore-next-line
-        '@to' => class_exists(ByteSizeMarkup::class) ? ByteSizeMarkup::create((int) $read) : format_size((int) $read),
-        // @phpstan-ignore-next-line
-        '@from' => class_exists(ByteSizeMarkup::class) ? ByteSizeMarkup::create((int) $write) : format_size((int) $write),
+        '@to' => ByteSizeMarkup::create((int) $read),
+        '@from' => ByteSizeMarkup::create((int) $write),
         '@written' => number_format($written, 2),
       ]
     );
@@ -237,10 +235,8 @@ class MemcacheStatsObject implements MemcacheStatsInterface {
       [
         '@get' => number_format($get, 2),
         '@set' => number_format($set, 2),
-        // @phpstan-ignore-next-line
-        '@read' => class_exists(ByteSizeMarkup::class) ? ByteSizeMarkup::create((int) number_format($read, 2)) : format_size((int) number_format($read, 2)),
-        // @phpstan-ignore-next-line
-        '@write' => class_exists(ByteSizeMarkup::class) ? ByteSizeMarkup::create((int) number_format($write, 2)) : format_size((int) number_format($write, 2)),
+        '@read' => ByteSizeMarkup::create((int) number_format($read, 2)),
+        '@write' => ByteSizeMarkup::create((int) number_format($write, 2)),
       ]
     );
   }
@@ -264,11 +260,9 @@ class MemcacheStatsObject implements MemcacheStatsInterface {
     return $this->t(
       '@available (@percent%) of @total',
       [
-        // @phpstan-ignore-next-line
-        '@available' => class_exists(ByteSizeMarkup::class) ? ByteSizeMarkup::create($this->stats['limit_maxbytes'] - $this->stats['bytes']) : format_size($this->stats['limit_maxbytes'] - $this->stats['bytes']),
+        '@available' => ByteSizeMarkup::create($this->stats['limit_maxbytes'] - $this->stats['bytes']),
         '@percent' => number_format($percent, 2),
-        // @phpstan-ignore-next-line
-        '@total' => class_exists(ByteSizeMarkup::class) ? ByteSizeMarkup::create($this->stats['limit_maxbytes']) : format_size($this->stats['limit_maxbytes']),
+        '@total' => ByteSizeMarkup::create($this->stats['limit_maxbytes']),
       ]
     );
   }

@@ -2,6 +2,7 @@
 
 namespace Drupal\Tests\page_manager\Unit;
 
+use PHPUnit\Framework\Attributes\Group;
 use Drupal\Core\Language\LanguageInterface;
 use Drupal\Core\Plugin\Context\Context;
 use Drupal\Core\Plugin\Context\ContextDefinition;
@@ -15,6 +16,7 @@ use Prophecy\Argument;
  *
  * @group PageManager
  */
+#[Group('PageManager')]
 class LanguageInterfaceContextTest extends PageContextTestBase {
 
   /**
@@ -30,7 +32,7 @@ class LanguageInterfaceContextTest extends PageContextTestBase {
   public function setUp(): void {
     parent::setUp();
 
-    $language_manager = $this->createMock('\Drupal\Core\Language\LanguageManagerInterface');
+    $language_manager = $this->createStub('\Drupal\Core\Language\LanguageManagerInterface');
 
     $context = new Context(new ContextDefinition('language', 'current_language_context'), $language_manager->getCurrentLanguage(LanguageInterface::TYPE_INTERFACE));
 

@@ -21,6 +21,9 @@ class MemcacheAdminSettingsForm extends ConfigFormBase {
 
   /**
    * {@inheritdoc}
+   *
+   * @return static
+   *   The form instance.
    */
   public static function create(ContainerInterface $container) {
     $instance = parent::create($container);
@@ -30,6 +33,9 @@ class MemcacheAdminSettingsForm extends ConfigFormBase {
 
   /**
    * {@inheritdoc}
+   *
+   * @return string
+   *   The unique string identifying the form.
    */
   public function getFormId() {
     return 'memcache_admin_admin_settings';
@@ -37,6 +43,9 @@ class MemcacheAdminSettingsForm extends ConfigFormBase {
 
   /**
    * {@inheritdoc}
+   *
+   * @return array
+   *   The form structure.
    */
   public function buildForm(array $form, FormStateInterface $form_state) {
     if ($this->memcacheSettings instanceof MemcacheSettings && !$this->memcacheSettings->get('collect_statistics')) {
@@ -58,6 +67,9 @@ class MemcacheAdminSettingsForm extends ConfigFormBase {
 
   /**
    * {@inheritdoc}
+   *
+   * @return string[]
+   *   An array of configuration object names that are editable.
    */
   public function getEditableConfigNames() {
     return ['memcache_admin.settings'];

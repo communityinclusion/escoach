@@ -2,6 +2,7 @@
 
 namespace Drupal\Tests\memcache\Kernel;
 
+use PHPUnit\Framework\Attributes\Group;
 use Drupal\Core\Site\Settings;
 use Drupal\KernelTests\KernelTestBase;
 use Drupal\memcache\Driver\MemcacheDriverFactory;
@@ -23,6 +24,7 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
  * @group memcache
  */
 #[RunTestsInSeparateProcesses]
+#[Group('memcache')]
 class MemcacheFailedServerTest extends KernelTestBase {
 
   /**

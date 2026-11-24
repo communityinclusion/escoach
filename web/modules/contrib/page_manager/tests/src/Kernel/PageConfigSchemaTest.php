@@ -2,6 +2,8 @@
 
 namespace Drupal\Tests\page_manager\Kernel;
 
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use Drupal\KernelTests\KernelTestBase;
 use Drupal\page_manager\Entity\Page;
 use Drupal\page_manager\Entity\PageVariant;
@@ -12,6 +14,8 @@ use Drupal\Tests\SchemaCheckTestTrait;
  *
  * @group page_manager
  */
+#[Group('page_manager')]
+#[RunTestsInSeparateProcesses]
 class PageConfigSchemaTest extends KernelTestBase {
 
   use SchemaCheckTestTrait;
@@ -19,7 +23,7 @@ class PageConfigSchemaTest extends KernelTestBase {
   /**
    * {@inheritdoc}
    */
-  protected static $modules = ['page_manager', 'block', 'node', 'user'];
+  protected static $modules = ['page_manager', 'block', 'ctools', 'node', 'user'];
 
   /**
    * {@inheritdoc}

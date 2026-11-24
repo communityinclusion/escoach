@@ -2,6 +2,9 @@
 
 namespace Drupal\Tests\memcache\Kernel;
 
+use PHPUnit\Framework\Attributes\Group;
+use Drupal\Component\Utility\DeprecationHelper;
+use Drupal\Core\Extension\Requirement\RequirementSeverity;
 use Drupal\Core\Site\Settings;
 use Drupal\KernelTests\KernelTestBase;
 use Drupal\memcache\Driver\MemcacheDriverFactory;
@@ -10,6 +13,7 @@ use Drupal\memcache\MemcacheException;
 use Drupal\memcache\MemcacheSettings;
 use Drupal\memcache_test\Driver\StatslessMemcacheDriverFactory;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
+use Symfony\Component\Routing\Route;
 
 /**
  * Tests that unreachable memcache servers are reported rather than ignored.
@@ -25,6 +29,7 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
  * @see memcache_requirements()
  */
 #[RunTestsInSeparateProcesses]
+#[Group('memcache')]
 class MemcacheServerDiagnosticsTest extends KernelTestBase {
 
   /**
@@ -155,7 +160,7 @@ class MemcacheServerDiagnosticsTest extends KernelTestBase {
     $requirements = $this->runtimeRequirements([$this->reachableServer() => 'default'], NULL, NULL, StatslessMemcacheDriverFactory::class);
 
     $this->assertArrayHasKey('memcache_servers', $requirements);
-    $this->assertSame(REQUIREMENT_OK, $requirements['memcache_servers']['severity']);
+    $this->assertSame(DeprecationHelper::backwardsCompatibleCall(\Drupal::VERSION, '11.2.0', fn() => RequirementSeverity::OK, fn() => REQUIREMENT_OK), $requirements['memcache_servers']['severity']);
     $this->assertSame('1 server available', (string) $requirements['memcache_servers']['value']);
   }
 
@@ -166,7 +171,7 @@ class MemcacheServerDiagnosticsTest extends KernelTestBase {
     $requirements = $this->runtimeRequirements([$this->reachableServer() => 'default']);
 
     $this->assertArrayHasKey('memcache_servers', $requirements);
-    $this->assertSame(REQUIREMENT_OK, $requirements['memcache_servers']['severity']);
+    $this->assertSame(DeprecationHelper::backwardsCompatibleCall(\Drupal::VERSION, '11.2.0', fn() => RequirementSeverity::OK, fn() => REQUIREMENT_OK), $requirements['memcache_servers']['severity']);
   }
 
   /**
@@ -176,7 +181,7 @@ class MemcacheServerDiagnosticsTest extends KernelTestBase {
     $requirements = $this->runtimeRequirements([self::UNREACHABLE => 'default']);
 
     $this->assertArrayHasKey('memcache_servers', $requirements);
-    $this->assertSame(REQUIREMENT_ERROR, $requirements['memcache_servers']['severity']);
+    $this->assertSame(DeprecationHelper::backwardsCompatibleCall(\Drupal::VERSION, '11.2.0', fn() => RequirementSeverity::Error, fn() => REQUIREMENT_ERROR), $requirements['memcache_servers']['severity']);
     $this->assertStringContainsString(
       self::UNREACHABLE,
       (string) $requirements['memcache_servers']['description']
@@ -237,7 +242,7 @@ class MemcacheServerDiagnosticsTest extends KernelTestBase {
         $case = sprintf('%s phase, extension %s', $phase, $has_extension ? 'installed' : 'missing');
 
         $this->assertArrayHasKey('memcache_disabled', $requirements, $case);
-        $this->assertSame(REQUIREMENT_INFO, $requirements['memcache_disabled']['severity'], $case);
+        $this->assertSame(DeprecationHelper::backwardsCompatibleCall(\Drupal::VERSION, '11.2.0', fn() => RequirementSeverity::Info, fn() => REQUIREMENT_INFO), $requirements['memcache_disabled']['severity'], $case);
         $this->assertArrayNotHasKey('memcache_extension', $requirements, $case);
         $this->assertArrayNotHasKey('memcache_servers', $requirements, $case);
       }
@@ -255,7 +260,7 @@ class MemcacheServerDiagnosticsTest extends KernelTestBase {
       $requirements = _memcache_requirements($phase, FALSE, FALSE);
 
       $this->assertArrayHasKey('memcache_extension', $requirements, $phase);
-      $this->assertSame(REQUIREMENT_ERROR, $requirements['memcache_extension']['severity'], $phase);
+      $this->assertSame(DeprecationHelper::backwardsCompatibleCall(\Drupal::VERSION, '11.2.0', fn() => RequirementSeverity::Error, fn() => REQUIREMENT_ERROR), $requirements['memcache_extension']['severity'], $phase);
       $this->assertArrayNotHasKey('memcache_disabled', $requirements, $phase);
     }
   }
@@ -288,7 +293,9 @@ class MemcacheServerDiagnosticsTest extends KernelTestBase {
     $requirements = $this->runtimeRequirements([$this->reachableServer() => 'default']);
 
     $this->assertArrayHasKey('memcache_memory', $requirements);
-    $this->assertContains($requirements['memcache_memory']['severity'], [REQUIREMENT_OK, REQUIREMENT_WARNING]);
+    $ok = DeprecationHelper::backwardsCompatibleCall(\Drupal::VERSION, '11.2.0', fn() => RequirementSeverity::OK, fn() => REQUIREMENT_OK);
+    $warning = DeprecationHelper::backwardsCompatibleCall(\Drupal::VERSION, '11.2.0', fn() => RequirementSeverity::Warning, fn() => REQUIREMENT_WARNING);
+    $this->assertContains($requirements['memcache_memory']['severity'], [$ok, $warning]);
     $this->assertStringContainsString('used', (string) $requirements['memcache_memory']['value']);
   }
 
@@ -306,7 +313,7 @@ class MemcacheServerDiagnosticsTest extends KernelTestBase {
     ]);
 
     $memory = $requirements['memcache_memory'];
-    $this->assertSame(REQUIREMENT_OK, $memory['severity']);
+    $this->assertSame(DeprecationHelper::backwardsCompatibleCall(\Drupal::VERSION, '11.2.0', fn() => RequirementSeverity::OK, fn() => REQUIREMENT_OK), $memory['severity']);
     $this->assertSame('16 MB of 64 MB used (25.0%)', (string) $memory['value']);
     $this->assertSame('item_list', $memory['description']['#theme']);
     $this->assertCount(1, $memory['description']['#items']);
@@ -332,7 +339,7 @@ class MemcacheServerDiagnosticsTest extends KernelTestBase {
     ]);
 
     $memory = $requirements['memcache_memory'];
-    $this->assertSame(REQUIREMENT_WARNING, $memory['severity']);
+    $this->assertSame(DeprecationHelper::backwardsCompatibleCall(\Drupal::VERSION, '11.2.0', fn() => RequirementSeverity::Warning, fn() => REQUIREMENT_WARNING), $memory['severity']);
     $this->assertSame('64 MB of 128 MB used (50.0%)', (string) $memory['value']);
     $this->assertStringContainsString('evicted 1,234 items', (string) $memory['description']['#context']['message']);
     $this->assertStringContainsString('report_evictions', (string) $memory['description']['#context']['message']);
@@ -365,7 +372,7 @@ class MemcacheServerDiagnosticsTest extends KernelTestBase {
     $requirements = $this->runtimeRequirements([$server => 'default'], NULL, $factory);
 
     $memory = $requirements['memcache_memory'];
-    $this->assertSame(REQUIREMENT_OK, $memory['severity']);
+    $this->assertSame(DeprecationHelper::backwardsCompatibleCall(\Drupal::VERSION, '11.2.0', fn() => RequirementSeverity::OK, fn() => REQUIREMENT_OK), $memory['severity']);
     $this->assertSame('item_list', $memory['description']['#theme']);
     $this->assertStringContainsString('1,234 evictions', (string) $memory['description']['#items'][0]);
   }
@@ -378,7 +385,7 @@ class MemcacheServerDiagnosticsTest extends KernelTestBase {
     $requirements = $this->runtimeRequirements([$server => 'default'], [$server => FALSE]);
 
     $memory = $requirements['memcache_memory'];
-    $this->assertSame(REQUIREMENT_OK, $memory['severity']);
+    $this->assertSame(DeprecationHelper::backwardsCompatibleCall(\Drupal::VERSION, '11.2.0', fn() => RequirementSeverity::OK, fn() => REQUIREMENT_OK), $memory['severity']);
     $this->assertSame('Not available', (string) $memory['value']);
     $this->assertStringContainsString('twemproxy', (string) $memory['description']);
   }
@@ -463,23 +470,26 @@ class MemcacheServerDiagnosticsTest extends KernelTestBase {
   public function testMemcachedVersionRequirement() {
     $this->container->get('module_handler')->loadInclude('memcache', 'install');
 
+    $ok = DeprecationHelper::backwardsCompatibleCall(\Drupal::VERSION, '11.2.0', fn() => RequirementSeverity::OK, fn() => REQUIREMENT_OK);
+    $error = DeprecationHelper::backwardsCompatibleCall(\Drupal::VERSION, '11.2.0', fn() => RequirementSeverity::Error, fn() => REQUIREMENT_ERROR);
+
     // Extension version, PHP_VERSION_ID, expected severity.
     $cases = [
-      ['3.1.5', 80100, REQUIREMENT_ERROR],
-      ['3.1.5', 80200, REQUIREMENT_ERROR],
-      ['3.2.0RC1', 80100, REQUIREMENT_ERROR],
-      ['3.2.0', 80100, REQUIREMENT_OK],
-      ['3.3.0', 80300, REQUIREMENT_OK],
+      ['3.1.5', 80100, $error],
+      ['3.1.5', 80200, $error],
+      ['3.2.0RC1', 80100, $error],
+      ['3.2.0', 80100, $ok],
+      ['3.3.0', 80300, $ok],
       // Older PHP releases are not affected.
-      ['3.1.5', 70400, REQUIREMENT_OK],
-      ['3.1.5', 80000, REQUIREMENT_OK],
+      ['3.1.5', 70400, $ok],
+      ['3.1.5', 80000, $ok],
     ];
 
     foreach ($cases as [$version, $php_version_id, $severity]) {
       $requirement = _memcache_requirements_memcached_version($version, $php_version_id);
       $this->assertSame($severity, $requirement['severity'], "memcached $version on PHP_VERSION_ID $php_version_id");
       $this->assertSame($version, $requirement['value']);
-      if ($severity === REQUIREMENT_ERROR) {
+      if ($severity === DeprecationHelper::backwardsCompatibleCall(\Drupal::VERSION, '11.2.0', fn() => RequirementSeverity::Error, fn() => REQUIREMENT_ERROR)) {
         $this->assertStringContainsString(MemcachedDriver::MINIMUM_EXTENSION_VERSION, (string) $requirement['description']);
       }
       else {
@@ -490,7 +500,7 @@ class MemcacheServerDiagnosticsTest extends KernelTestBase {
     // The real extension in the test environment must itself be supported,
     // otherwise the status report would be reporting an error.
     $requirements = $this->runtimeRequirements([$this->reachableServer() => 'default']);
-    $this->assertSame(REQUIREMENT_OK, $requirements['memcached_extension_version']['severity']);
+    $this->assertSame(DeprecationHelper::backwardsCompatibleCall(\Drupal::VERSION, '11.2.0', fn() => RequirementSeverity::OK, fn() => REQUIREMENT_OK), $requirements['memcached_extension_version']['severity']);
   }
 
   /**
@@ -502,7 +512,7 @@ class MemcacheServerDiagnosticsTest extends KernelTestBase {
   public function testRequirementsFloatRoundTrip() {
     $requirements = $this->runtimeRequirements([$this->reachableServer() => 'default']);
 
-    $this->assertSame(REQUIREMENT_OK, $requirements['memcache_servers']['severity']);
+    $this->assertSame(DeprecationHelper::backwardsCompatibleCall(\Drupal::VERSION, '11.2.0', fn() => RequirementSeverity::OK, fn() => REQUIREMENT_OK), $requirements['memcache_servers']['severity']);
 
     // The same driver the requirements check used must round-trip a float
     // exactly, sign included.
@@ -510,6 +520,90 @@ class MemcacheServerDiagnosticsTest extends KernelTestBase {
     $this->assertTrue($driver->set('memcache_requirements_float', -1.5));
     $this->assertSame(-1.5, $driver->get('memcache_requirements_float'));
     $driver->delete('memcache_requirements_float');
+  }
+
+  /**
+   * Makes the given route the current one, or leaves the request route-less.
+   *
+   * @param string|null $route_name
+   *   The route name, or NULL for a request without a route, which is what
+   *   drush and other command line callers have.
+   */
+  protected function onRoute(?string $route_name) {
+    $request = $this->container->get('request_stack')->getCurrentRequest();
+    if ($route_name !== NULL) {
+      $request->attributes->set('_route', $route_name);
+      $request->attributes->set('_route_object', new Route('/'));
+    }
+    else {
+      $request->attributes->remove('_route');
+      $request->attributes->remove('_route_object');
+    }
+    // The route match is cached per request object.
+    $this->container->get('current_route_match')->resetRouteMatch();
+  }
+
+  /**
+   * Tests that pages other than the status report reuse a recent probe.
+   *
+   * Core runs every runtime requirement on the configuration overview page
+   * for administrators, and probing an unreachable server waits out
+   * status_connect_timeout, so the hook reuses a result from the last
+   * status_check_interval seconds there. The status report and the command
+   * line always probe.
+   */
+  public function testRequirementsReuseRecentProbeOutsideStatusReport() {
+    $this->setSetting('memcache', [
+      'servers' => [self::UNREACHABLE => 'default'],
+      'bins' => ['default' => 'default'],
+      'status_check_interval' => 60,
+    ]);
+    $factory = new class(new MemcacheSettings(Settings::getInstance())) extends MemcacheDriverFactory {
+
+      /**
+       * How many times the servers were probed.
+       *
+       * @var int
+       */
+      public $probes = 0;
+
+      /**
+       * {@inheritdoc}
+       */
+      public function checkServers($timeout = NULL) {
+        $this->probes++;
+        return array_fill_keys(array_keys($this->servers), FALSE);
+      }
+
+    };
+
+    $this->onRoute('system.admin_config');
+    $first = $this->runtimeRequirements([], NULL, $factory);
+    $second = $this->runtimeRequirements([], NULL, $factory);
+    $this->assertSame(1, $factory->probes, 'The configuration overview reuses the probe made a moment ago.');
+    $error = DeprecationHelper::backwardsCompatibleCall(\Drupal::VERSION, '11.2.0', fn() => RequirementSeverity::Error, fn() => REQUIREMENT_ERROR);
+    $this->assertSame($error, $first['memcache_servers']['severity']);
+    $this->assertSame($error, $second['memcache_servers']['severity'], 'The reused result still reports the unreachable server.');
+
+    $this->onRoute('system.status');
+    $this->runtimeRequirements([], NULL, $factory);
+    $this->assertSame(2, $factory->probes, 'The status report always probes.');
+
+    $this->onRoute(NULL);
+    $this->runtimeRequirements([], NULL, $factory);
+    $this->assertSame(3, $factory->probes, 'A request without a route, such as drush, always probes.');
+
+    $this->setSetting('memcache', [
+      'servers' => [self::UNREACHABLE => 'default'],
+      'bins' => ['default' => 'default'],
+      'status_check_interval' => 0,
+    ]);
+    // The settings service was built from the previous Settings instance.
+    $this->container->set('memcache.settings', new MemcacheSettings(Settings::getInstance()));
+    $this->onRoute('system.admin_config');
+    $this->runtimeRequirements([], NULL, $factory);
+    $this->runtimeRequirements([], NULL, $factory);
+    $this->assertSame(5, $factory->probes, 'An interval of zero probes on every page.');
   }
 
   /**

@@ -2,6 +2,8 @@
 
 namespace Drupal\Tests\page_manager\FunctionalJavascript;
 
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use Drupal\FunctionalJavascriptTests\WebDriverTestBase;
 use Drupal\Tests\contextual\FunctionalJavascript\ContextualLinkClickTrait;
 use Drupal\Tests\page_manager\Traits\WebDriverFormSubmitTrait;
@@ -12,6 +14,8 @@ use Drupal\Tests\user\Traits\UserCreationTrait;
  *
  * @group page_manager
  */
+#[Group('page_manager')]
+#[RunTestsInSeparateProcesses]
 class LayoutBuilderDisplayVariantTest extends WebDriverTestBase {
 
   use WebDriverFormSubmitTrait;
@@ -57,11 +61,11 @@ class LayoutBuilderDisplayVariantTest extends WebDriverTestBase {
     $this->submitForm([
       'path' => '/test-page',
       'variant_plugin_id' => 'layout_builder',
-    ], t('Next'));
+    ], 'Next');
 
     $this->submitForm([
       'page_variant_label' => 'Layout Builder',
-    ], t('Next'));
+    ], 'Next');
 
     // Add a two column section.
     $page->find('css', '.layout-builder__link--add')->click();

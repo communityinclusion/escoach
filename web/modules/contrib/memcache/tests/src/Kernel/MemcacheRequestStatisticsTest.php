@@ -2,6 +2,8 @@
 
 namespace Drupal\Tests\memcache\Kernel;
 
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use Drupal\Core\Site\Settings;
 use Drupal\KernelTests\KernelTestBase;
 use Drupal\memcache\Driver\DriverBase;
@@ -18,6 +20,8 @@ use Drupal\memcache\Statistics\RequestStatistics;
  *
  * @see https://www.drupal.org/project/memcache/issues/2996054
  */
+#[Group('memcache')]
+#[RunTestsInSeparateProcesses]
 class MemcacheRequestStatisticsTest extends KernelTestBase {
 
   /**

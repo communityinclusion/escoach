@@ -8,7 +8,7 @@ migrate_plus.source.csv:
     header_row_count:
       type: integer
       label: 'Signifies the number of rows of data in a file until the header row'
-    keys:
+    ids:
       type: sequence
       label: 'Column name(s) which represent the key uniquely identifying each record'
       sequence:
@@ -38,3 +38,16 @@ migrate_plus.source.csv:
     record_num_field:
       type: string
       label: 'Field name for record number field'
+    filters:
+      type: sequence
+      label: 'Filter names with parameters'
+      sequence:
+        type: mapping
+        mapping:
+          name:
+            type: string
+            label: 'Name of the filters'
+          params:
+            type: sequence
+            sequence:
+              type: string

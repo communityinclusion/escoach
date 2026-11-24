@@ -2,6 +2,8 @@
 
 namespace Drupal\Tests\memcache\Kernel;
 
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use Drupal\Core\Site\Settings;
 use Drupal\KernelTests\KernelTestBase;
 use Drupal\memcache\Driver\MemcacheDriverFactory;
@@ -20,6 +22,8 @@ use Psr\Log\AbstractLogger;
  * @see \Drupal\memcache\Driver\DriverBase::getLogger()
  * @see https://www.drupal.org/project/memcache/issues/3480438
  */
+#[Group('memcache')]
+#[RunTestsInSeparateProcesses]
 class MemcacheBootstrapLoggingTest extends KernelTestBase {
 
   /**

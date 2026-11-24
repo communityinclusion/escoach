@@ -2,6 +2,8 @@
 
 namespace Drupal\Tests\memcache\Kernel;
 
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use Drupal\Core\Site\Settings;
 use Drupal\KernelTests\KernelTestBase;
 use Drupal\memcache\Driver\MemcacheDriverFactory;
@@ -21,6 +23,8 @@ use Drupal\memcache\MemcacheSettings;
  *
  * @group memcache
  */
+#[Group('memcache')]
+#[RunTestsInSeparateProcesses]
 class MemcacheKeyPrefixTest extends KernelTestBase {
 
   /**

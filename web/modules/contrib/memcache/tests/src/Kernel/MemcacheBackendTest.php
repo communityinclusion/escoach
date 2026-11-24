@@ -5,6 +5,7 @@ namespace Drupal\Tests\memcache\Kernel;
 use Drupal\Component\Datetime\TimeInterface;
 use Drupal\Core\Cache\Cache;
 use Drupal\Core\Cache\CacheBackendInterface;
+use Drupal\Core\Database\Transaction;
 use Drupal\Core\DependencyInjection\ContainerBuilder;
 use Drupal\Core\DependencyInjection\ServiceModifierInterface;
 use Drupal\Core\Site\Settings;
@@ -206,6 +207,7 @@ class MemcacheBackendTest extends GenericCacheBackendUnitTestBase implements Ser
     // transaction actually commits.
     $transaction = \Drupal::database()->startTransaction();
     $backend->delete('test1');
+    $this->commitTransaction($transaction);
     unset($transaction);
 
     $this->assertFalse($backend->get('test1'), 'Item was deleted once the transaction committed.');
@@ -241,6 +243,7 @@ class MemcacheBackendTest extends GenericCacheBackendUnitTestBase implements Ser
     // once the transaction actually commits.
     $transaction = \Drupal::database()->startTransaction();
     $backend->deleteMultiple(['test2', 'test3']);
+    $this->commitTransaction($transaction);
     unset($transaction);
 
     $this->assertFalse($backend->get('test2'), 'Item was deleted once the transaction committed.');
@@ -293,6 +296,7 @@ class MemcacheBackendTest extends GenericCacheBackendUnitTestBase implements Ser
 
     $transaction = \Drupal::database()->startTransaction();
     $backend->invalidateTags($committed_tags);
+    $this->commitTransaction($transaction);
     unset($transaction);
 
     $this->assertFalse($backend->get('test2'), 'Item was invalidated once the transaction committed.');
@@ -315,6 +319,7 @@ class MemcacheBackendTest extends GenericCacheBackendUnitTestBase implements Ser
     $inner = \Drupal::database()->startTransaction('inner_savepoint');
     $backend->delete('test1');
     // Releasing the savepoint must not trigger the deletion.
+    $this->commitTransaction($inner);
     unset($inner);
     $this->assertFalse($backend->get('test1'), 'Item is hidden from the current request.');
     $this->assertIsObject($other_request->get('test1'), 'Item is still visible to other requests after the savepoint was released.');
@@ -327,6 +332,7 @@ class MemcacheBackendTest extends GenericCacheBackendUnitTestBase implements Ser
     unset($inner);
     $this->assertIsObject($other_request->get('test2'), 'Item is still visible to other requests after the savepoint was rolled back.');
 
+    $this->commitTransaction($outer);
     unset($outer);
     $this->assertFalse($backend->get('test1'), 'Item was deleted once the root transaction committed.');
     $this->assertFalse($other_request->get('test1'), 'Item is gone for other requests once the root transaction committed.');
@@ -362,6 +368,7 @@ class MemcacheBackendTest extends GenericCacheBackendUnitTestBase implements Ser
       $transaction = \Drupal::database()->startTransaction();
       $backend->$method();
       $this->assertIsObject($other_request->get('test1'), "Item is still visible to other requests while $method() is pending commit.");
+      $this->commitTransaction($transaction);
       unset($transaction);
       $this->assertFalse($backend->get('test1'), "Item is gone after the transaction containing $method() was committed.");
       // The bin deletion time is only read once per request, so a request
@@ -395,6 +402,7 @@ class MemcacheBackendTest extends GenericCacheBackendUnitTestBase implements Ser
     $backend->delete('test1');
     $other_request->set('test1', 'stale');
     $this->assertIsObject($other_request->get('test1'), 'Other requests can still use the stale item while the deletion is pending commit.');
+    $this->commitTransaction($transaction);
     unset($transaction);
 
     $this->assertFalse($backend->get('test1'), 'Stale item written during the transaction is gone for the current request after commit.');
@@ -414,6 +422,7 @@ class MemcacheBackendTest extends GenericCacheBackendUnitTestBase implements Ser
     $other_request->set('test2', 'stale');
     $this->assertIsObject($other_request->get('test2'), 'Other requests can still use the stale item while deleteAll() is pending commit.');
     usleep(10000);
+    $this->commitTransaction($transaction);
     unset($transaction);
 
     $this->assertFalse($backend->get('test2'), 'Stale item written during the transaction is gone for the current request after deleteAll() committed.');
@@ -441,7 +450,7 @@ class MemcacheBackendTest extends GenericCacheBackendUnitTestBase implements Ser
     $this->assertSame('value', $backend->get('expiring')->data);
 
     // Move the clock forward past the expiry and check the backend notices.
-    $time = $this->createMock(TimeInterface::class);
+    $time = $this->createStub(TimeInterface::class);
     $time->method('getRequestTime')->willReturn($real_time + 200);
     $time->method('getCurrentTime')->willReturn($real_time + 200);
     $this->container->set('datetime.time', $time);
@@ -472,8 +481,7 @@ class MemcacheBackendTest extends GenericCacheBackendUnitTestBase implements Ser
     $backend_a->set('test2', 3, time() + 1000);
     $backend_b->set('test3', 4, Cache::PERMANENT);
 
-    $this->expectDeprecation('CacheBackendInterface::invalidateAll() is deprecated in drupal:11.2.0 and is removed from drupal:12.0.0. Use CacheBackendInterface::deleteAll() or cache tag invalidation instead. See https://www.drupal.org/node/3500622');
-    $backend_a->invalidateAll();
+    $this->invalidateAllExpectingDeprecation($backend_a);
 
     $this->assertFalse($backend_a->get('test1'), 'First key has been invalidated.');
     $this->assertFalse($backend_a->get('test2'), 'Second key has been invalidated.');
@@ -501,14 +509,58 @@ class MemcacheBackendTest extends GenericCacheBackendUnitTestBase implements Ser
     $this->assertSame(['foo'], $backend_a->get('test1')->tags);
     $this->assertSame([], $backend_a->get('test2')->tags);
 
-    $this->expectDeprecation('CacheBackendInterface::invalidateAll() is deprecated in drupal:11.2.0 and is removed from drupal:12.0.0. Use CacheBackendInterface::deleteAll() or cache tag invalidation instead. See https://www.drupal.org/node/3500622');
-    $backend_a->invalidateAll();
+    $this->invalidateAllExpectingDeprecation($backend_a);
 
     $this->assertFalse($backend_a->get('test1'), 'First key has been deleted.');
     $this->assertFalse($backend_a->get('test2'), 'Second key has been deleted.');
     $this->assertFalse($backend_a->get('test1', TRUE), 'First key is not retrievable as invalid.');
     $this->assertFalse($backend_a->get('test2', TRUE), 'Second key is not retrievable as invalid.');
     $this->assertNotEmpty($backend_b->get('test3'), 'Item in other bin is preserved.');
+  }
+
+  /**
+   * Calls the deprecated invalidateAll() and asserts that it says so.
+   *
+   * MemcacheBackend::invalidateAll() stays in the module for sites on Drupal 10
+   * and 11, and it is what the calling tests cover. It is invoked by name
+   * because drupal-rector rewrites a literal ->invalidateAll() call into
+   * deleteAll(), which would test something else. The deprecation is collected
+   * with an error handler because the PHPUnit API for expecting one differs
+   * between PHPUnit 9 (Drupal 10) and PHPUnit 12 (Drupal 12).
+   *
+   * @param \Drupal\Core\Cache\CacheBackendInterface $backend
+   *   The backend to invalidate.
+   */
+  protected function invalidateAllExpectingDeprecation(CacheBackendInterface $backend): void {
+    $deprecations = [];
+    set_error_handler(static function (int $severity, string $message) use (&$deprecations): bool {
+      $deprecations[] = $message;
+      return TRUE;
+    }, E_USER_DEPRECATED);
+    try {
+      $backend->{'invalidateAll'}();
+    }
+    finally {
+      restore_error_handler();
+    }
+    $this->assertContains('CacheBackendInterface::invalidateAll() is deprecated in drupal:11.2.0 and is removed from drupal:12.0.0. Use CacheBackendInterface::deleteAll() or cache tag invalidation instead. See https://www.drupal.org/node/3500622', $deprecations);
+  }
+
+  /**
+   * Commits a transaction the way the running core expects.
+   *
+   * Drupal 11.5 deprecates committing by letting the Transaction object go out
+   * of scope. Transaction::commitOrRelease() does not exist on Drupal 10, so
+   * it is only called where it exists; the callers still unset() the object,
+   * which is the commit on older cores and a no-op after an explicit commit.
+   *
+   * @param \Drupal\Core\Database\Transaction $transaction
+   *   The transaction to commit.
+   */
+  protected function commitTransaction(Transaction $transaction): void {
+    if (method_exists($transaction, 'commitOrRelease')) {
+      $transaction->commitOrRelease();
+    }
   }
 
 }

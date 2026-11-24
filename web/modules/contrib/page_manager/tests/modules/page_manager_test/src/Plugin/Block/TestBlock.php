@@ -2,17 +2,18 @@
 
 namespace Drupal\page_manager_test\Plugin\Block;
 
+use Drupal\Core\Block\Attribute\Block;
 use Drupal\Core\Block\BlockBase;
 use Drupal\Core\Form\FormStateInterface;
+use Drupal\Core\StringTranslation\TranslatableMarkup;
 
 /**
  * Provides a block to test page_manager.
- *
- * @Block(
- *   id = "page_manager_test_block",
- *   admin_label = @Translation("Page Manager Test Block")
- * )
  */
+#[Block(
+  id: 'page_manager_test_block',
+  admin_label: new TranslatableMarkup('Page Manager Test Block'),
+)]
 class TestBlock extends BlockBase {
 
   /**

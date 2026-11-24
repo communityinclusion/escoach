@@ -2,6 +2,7 @@
 
 namespace Drupal\Tests\page_manager\Unit;
 
+use PHPUnit\Framework\Attributes\Group;
 use Drupal\Core\Cache\CacheableResponse;
 use Drupal\Core\Routing\RouteMatchInterface;
 use Drupal\Core\Routing\StackedRouteMatchInterface;
@@ -17,6 +18,7 @@ use Symfony\Component\HttpKernel\HttpKernelInterface;
  * @coversDefaultClass \Drupal\page_manager\EventSubscriber\RouteNameResponseSubscriber
  * @group PageManager
  */
+#[Group('PageManager')]
 class RouteNameResponseSubscriberTest extends UnitTestCase {
 
   use ProphecyTrait;

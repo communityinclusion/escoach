@@ -5,12 +5,16 @@ namespace Drupal\Tests\page_manager\Functional;
 use Drupal\page_manager\Entity\Page;
 use Drupal\page_manager\Entity\PageVariant;
 use Drupal\Tests\BrowserTestBase;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * Tests that the menu entries configured on a page are rendered.
  *
  * @group page_manager
  */
+#[Group('page_manager')]
+#[RunTestsInSeparateProcesses]
 class PageMenuTest extends BrowserTestBase {
 
   use PageTestHelperTrait;

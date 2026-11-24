@@ -13,34 +13,37 @@ use League\Csv\Reader;
  *
  * Available configuration options:
  * - path: Path to the  CSV file. File streams are supported. Use /dev/null to
- *   get an empty source (useful for migration_lookup).
+ * get an empty source (useful for migration_lookup).
  * - ids: Array of column names that uniquely identify each record.
  * - header_offset: (optional) The record to be used as the CSV header and the
- *   thereby each record's field name. Defaults to 0 and because records are
- *   zero indexed. Can be set to null to indicate no header record.
+ * thereby each record's field name. Defaults to 0 and because records are
+ * zero indexed. Can be set to null to indicate no header record.
  * - fields: (optional) nested array of names and labels to use instead of a
- *   header record. Will overwrite values provided by header record. If used,
- *   name is required. If no label is provided, name is used instead for the
- *   field description.
+ * header record. Will overwrite values provided by header record. If used,
+ * name is required. If no label is provided, name is used instead for the
+ * field description.
  * - delimiter: (optional) The field delimiter (one character only). Defaults to
- *   a comma (,).
+ * a comma (,).
  * - enclosure: (optional) The field enclosure character (one character only).
- *   Defaults to double quote marks.
+ * Defaults to double quote marks.
  * - escape: (optional) The field escape character (one character only).
- *   Defaults to a backslash (\).
+ * Defaults to a backslash (\).
  * - create_record_number: (optional) Boolean value specifying whether to create
- *   an incremented value for each record in the file. Defaults to FALSE.
+ * an incremented value for each record in the file. Defaults to FALSE.
  * - record_number_field: (optional) The name of a field that holds an
- *   incremented value for each record in the file. Defaults to record_number.
+ * incremented value for each record in the file. Defaults to record_num.
+ * - filters: (optional) nested array of filters with parameters to be applied
+ * by reader @see https://csv.thephpleague.com/9.0/connections/filters.
+ * incremented value for each record in the file. Defaults to record_number.
  *
  * @codingStandardsIgnoreStart
  *
  * Example with minimal options:
  * @code
  * source:
- *   plugin: csv
- *   path: /tmp/countries.csv
- *   ids: [id]
+ * plugin: csv
+ * path: /tmp/countries.csv
+ * ids: [id]
  *
  * # countries.csv
  * id,country
@@ -55,20 +58,26 @@ use League\Csv\Reader;
  * Example with most options configured:
  * @code
  * source:
- *   plugin: csv
- *   path: /tmp/countries.csv
- *   ids: [id]
- *   delimiter: '|'
- *   enclosure: "'"
- *   escape: '`'
- *   header_offset: null
- *   fields:
- *     -
- *       name: id
- *       label: ID
- *     -
- *       name: country
- *       label: Country
+ * plugin: csv
+ * path: /tmp/countries.csv
+ * ids: [id]
+ * delimiter: '|'
+ * enclosure: "'"
+ * escape: '`'
+ * header_offset: null
+ * fields:
+ * -
+ * name: id
+ * label: ID
+ * -
+ * name: country
+ * label: Country
+ * filters:
+ * -
+ * name: 'convert.iconv.ISO-8859-15/UTF-8'
+ * params:
+ * param1: value1
+ * param2: value2
  *
  * # countries.csv
  * 'really long string that makes this unique'|'United States'
@@ -85,10 +94,11 @@ use League\Csv\Reader;
  * @see http://php.net/manual/en/splfileobject.setcsvcontrol.php
  *
  * @MigrateSource(
- *   id = "csv",
- *   source_module = "migrate_source_csv"
+ * id = "csv",
+ * source_module = "migrate_source_csv"
  * )
  */
+// phpcs:ignore Drupal.NamingConventions.ValidClassName
 class CSV extends SourcePluginBase implements ConfigurableInterface {
 
   /**
@@ -162,6 +172,7 @@ class CSV extends SourcePluginBase implements ConfigurableInterface {
       'escape' => "\\",
       'create_record_number' => FALSE,
       'record_number_field' => 'record_number',
+      'filters' => [],
     ];
   }
 
@@ -243,7 +254,7 @@ class CSV extends SourcePluginBase implements ConfigurableInterface {
    * @codingStandardsIgnoreStart
    *
    * @return \Generator
-   *   The records generator.
+   * The records generator.
    *
    * @codingStandardsIgnoreEnd
    */
@@ -267,29 +278,31 @@ class CSV extends SourcePluginBase implements ConfigurableInterface {
    * @throws \League\Csv\Exception
    */
   protected function getReader() {
-    $reader = $this->createReader();
+    if (!file_exists($this->configuration['path'])) {
+      throw new \RuntimeException(sprintf('File "%s" was not found.', $this->configuration['path']));
+    }
+
+    $reader = Reader::from($this->configuration['path'], 'r');
+
+    if (!empty($this->configuration['filters'])) {
+      foreach ($this->configuration['filters'] as $filter) {
+        $params = [];
+        if (!empty($filter['params']) && is_array($filter['params'])) {
+          $params = $filter['params'];
+        }
+        if (!empty($filter['name'])) {
+
+          $reader->appendStreamFilterOnRead($filter['name'], $params);
+        }
+      }
+    }
+
     $reader->setDelimiter($this->configuration['delimiter']);
     $reader->setEnclosure($this->configuration['enclosure']);
     $reader->setEscape($this->configuration['escape']);
     $reader->setHeaderOffset($this->configuration['header_offset']);
-    return $reader;
-  }
 
-  /**
-   * Construct a new CSV reader.
-   *
-   * @return \League\Csv\Reader
-   *   The reader.
-   */
-  protected function createReader() {
-    if (!file_exists($this->configuration['path'])) {
-      throw new \RuntimeException(sprintf('File "%s" was not found.', $this->configuration['path']));
-    }
-    $csv = fopen($this->configuration['path'], 'r');
-    if (!$csv) {
-      throw new \RuntimeException(sprintf('File "%s" could not be opened.', $this->configuration['path']));
-    }
-    return Reader::createFromStream($csv);
+    return $reader;
   }
 
 }

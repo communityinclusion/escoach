@@ -2,6 +2,8 @@
 
 namespace Drupal\Tests\page_manager\Unit;
 
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Drupal\Core\Cache\CacheTagsInvalidatorInterface;
 use Drupal\Core\Config\Entity\ConfigEntityStorageInterface;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
@@ -21,6 +23,7 @@ use Symfony\Component\Routing\RouteCollection;
  *
  * @group PageManager
  */
+#[Group('PageManager')]
 class PageManagerRoutesTest extends UnitTestCase {
 
   use ProphecyTrait;
@@ -160,6 +163,7 @@ class PageManagerRoutesTest extends UnitTestCase {
    *
    * @dataProvider providerTestAlterRoutesOverrideExisting
    */
+  #[DataProvider('providerTestAlterRoutesOverrideExisting')]
   public function testAlterRoutesOverrideExisting($page_path, $existing_route_path, $requirements = []) {
     $route_name = 'test_route';
     // Set up a page with the same path as an existing route.
@@ -362,6 +366,7 @@ class PageManagerRoutesTest extends UnitTestCase {
    *
    * @dataProvider providerTestAlterRoutesOverrideExisting
    */
+  #[DataProvider('providerTestAlterRoutesOverrideExisting')]
   public function testAlterRoutesOverrideExistingWithConfiguredParameters($page_path, $existing_route_path, $requirements = []) {
     $route_name = 'test_route';
     // Set up a page with the same path as an existing route.

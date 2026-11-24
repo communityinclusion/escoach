@@ -10,6 +10,11 @@
   "extra": {
     "branch-alias": {
       "dev-8.x-2.x": "2.x-dev"
+    },
+    "drupal-scaffold": {
+      "file-mapping": {
+        "[project-root]/.gitattributes": false
+      }
     }
   }
 }

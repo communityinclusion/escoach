@@ -2,6 +2,7 @@
 
 namespace Drupal\Tests\memcache\Unit;
 
+use PHPUnit\Framework\Attributes\Group;
 use Drupal\Core\Site\Settings;
 use Drupal\memcache\MemcacheSettings;
 use Drupal\Tests\UnitTestCase;
@@ -10,6 +11,7 @@ use Drupal\Tests\UnitTestCase;
  * @coversDefaultClass \Drupal\memcache\MemcacheSettings
  * @group memcache
  */
+#[Group('memcache')]
 class MemcacheSettingsTest extends UnitTestCase {
 
   /**

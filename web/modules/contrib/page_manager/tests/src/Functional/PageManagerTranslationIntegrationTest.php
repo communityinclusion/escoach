@@ -2,6 +2,8 @@
 
 namespace Drupal\Tests\page_manager\Functional;
 
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use Drupal\page_manager\Entity\PageVariant;
 use Drupal\Tests\content_translation\Functional\ContentTranslationTestBase;
 
@@ -10,6 +12,8 @@ use Drupal\Tests\content_translation\Functional\ContentTranslationTestBase;
  *
  * @group page_manager
  */
+#[Group('page_manager')]
+#[RunTestsInSeparateProcesses]
 class PageManagerTranslationIntegrationTest extends ContentTranslationTestBase {
 
   use PageTestHelperTrait;

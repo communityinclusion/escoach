@@ -2,6 +2,7 @@
 
 namespace Drupal\Tests\page_manager\Unit;
 
+use PHPUnit\Framework\Attributes\Group;
 use Drupal\Core\Plugin\Context\Context;
 use Drupal\Core\Routing\RouteProviderInterface;
 use Drupal\Core\TypedData\DataDefinition;
@@ -21,6 +22,7 @@ use Symfony\Component\Routing\RouteCollection;
  *
  * @group PageManager
  */
+#[Group('PageManager')]
 class RouteParamContextTest extends PageContextTestBase {
 
   use ProphecyTrait;

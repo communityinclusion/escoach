@@ -5,15 +5,14 @@
  * Helper module for page_manager test.
  */
 
+use Drupal\Core\Hook\Attribute\LegacyHook;
+use Drupal\page_manager_test\Hook\PageManagerTestHooks;
 use Drupal\Core\Block\BlockPluginInterface;
 
 /**
  * Implements hook_block_view_alter().
  */
+#[LegacyHook]
 function page_manager_test_block_view_alter(array &$build, BlockPluginInterface $block) {
-  $label = $build['#configuration']['label'];
-  if ($label == 'Label to be altered') {
-    // Change the block label for PageManagerAdminTest::doTestAlterBlock()
-    $build['#configuration']['label'] = 'Altered label';
-  }
+  \Drupal::service(PageManagerTestHooks::class)->blockViewAlter($build, $block);
 }

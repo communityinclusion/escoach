@@ -2,6 +2,8 @@
 
 namespace Drupal\Tests\page_manager\Kernel;
 
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use Drupal\KernelTests\KernelTestBase;
 use Drupal\page_manager\Entity\Page;
 use Drupal\page_manager\Entity\PageVariant;
@@ -11,6 +13,8 @@ use Drupal\page_manager\Entity\PageVariant;
  *
  * @group PageManager
  */
+#[Group('PageManager')]
+#[RunTestsInSeparateProcesses]
 class PageVariantPageEntityTest extends KernelTestBase {
 
   /**

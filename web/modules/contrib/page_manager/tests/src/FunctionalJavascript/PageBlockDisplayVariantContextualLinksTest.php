@@ -2,6 +2,8 @@
 
 namespace Drupal\Tests\page_manager\FunctionalJavascript;
 
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use Drupal\block_content\Entity\BlockContent;
 use Drupal\block_content\Entity\BlockContentType;
 use Drupal\field\Entity\FieldConfig;
@@ -16,6 +18,8 @@ use Drupal\Tests\user\Traits\UserCreationTrait;
  *
  * @group page_manager
  */
+#[Group('page_manager')]
+#[RunTestsInSeparateProcesses]
 class PageBlockDisplayVariantContextualLinksTest extends WebDriverTestBase {
 
   use WebDriverFormSubmitTrait;
@@ -25,7 +29,7 @@ class PageBlockDisplayVariantContextualLinksTest extends WebDriverTestBase {
   /**
    * {@inheritdoc}
    */
-  protected $defaultTheme = 'olivero';
+  protected $defaultTheme = 'starterkit_theme';
 
   /**
    * Testing content block.
@@ -50,51 +54,38 @@ class PageBlockDisplayVariantContextualLinksTest extends WebDriverTestBase {
     parent::setUp();
 
     BlockContentType::create(['id' => 'test_block_type', 'label' => 'test_block_type'])->save();
-    // Newer core versions no longer guarantee the shared block body storage
-    // exists before tests create a custom block type.
-    if (!FieldStorageConfig::loadByName('block_content', 'body')) {
-      FieldStorageConfig::create([
-        'field_name' => 'body',
-        'entity_type' => 'block_content',
-        'type' => 'text_with_summary',
-      ])->save();
-    }
-    // The bundle-specific field config and displays should only be created
-    // once, even if the shared storage was already provided elsewhere.
-    if (!FieldConfig::loadByName('block_content', 'test_block_type', 'body')) {
-      FieldConfig::create([
-        'field_storage' => FieldStorageConfig::loadByName('block_content', 'body'),
-        'bundle' => 'test_block_type',
-        'label' => 'Body',
-        'settings' => [
-          'display_summary' => FALSE,
-          'allowed_formats' => [],
-        ],
-      ])->save();
+    // Create a text_long field for the block body.
+    FieldStorageConfig::create([
+      'field_name' => 'field_test_body',
+      'entity_type' => 'block_content',
+      'type' => 'text_long',
+    ])->save();
+    FieldConfig::create([
+      'field_name' => 'field_test_body',
+      'entity_type' => 'block_content',
+      'bundle' => 'test_block_type',
+      'label' => 'Body',
+    ])->save();
 
-      $display_repository = $this->container->get('entity_display.repository');
-      $display_repository->getFormDisplay('block_content', 'test_block_type')
-        ->setComponent('body', [
-          'type' => 'text_textarea_with_summary',
-        ])
-        ->save();
-      $display_repository->getViewDisplay('block_content', 'test_block_type')
-        ->setComponent('body', [
-          'label' => 'hidden',
-          'type' => 'text_default',
-        ])
-        ->save();
-    }
+    $display_repository = $this->container->get('entity_display.repository');
+    $display_repository->getFormDisplay('block_content', 'test_block_type')
+      ->setComponent('field_test_body', ['type' => 'text_textarea'])
+      ->save();
+    $display_repository->getViewDisplay('block_content', 'test_block_type')
+      ->setComponent('field_test_body', [
+        'label' => 'hidden',
+        'type' => 'text_default',
+      ])
+      ->save();
     $this->contentBlock = BlockContent::create([
       'type' => 'test_block_type',
       'uuid' => '86ed355c-2ce2-4835-8e6e-baeb8227d724',
       'info' => 'Test block content',
-      'body' => 'Test block content body',
+      'field_test_body' => 'Test block content body',
     ]);
     $this->contentBlock->save();
 
-    // Enabling the testing module only after the content block has been created
-    // because the configuration installed by this module depends on this block.
+    // Install the test module after you create the content block.
     \Drupal::service('module_installer')
       ->install(['page_manager_contextual_links_test']);
 
@@ -117,28 +108,28 @@ class PageBlockDisplayVariantContextualLinksTest extends WebDriverTestBase {
     $assert_session = $this->assertSession();
     $session = $this->getSession();
 
-    // Check that page titles and content are as expected.
+    // Make sure that the page titles and content are correct.
     $assert_session->pageTextContains('Test custom block');
     $assert_session->pageTextContains('Test block content body');
     $assert_session->pageTextContains("Who's online");
     $assert_session->pageTextContains("There are currently 1 users online.");
     $page_url = $session->getCurrentUrl();
 
-    // Check that it's possible to edit the block using the contextual link.
+    // Make sure that you can edit the block with the contextual link.
     $this->clickContextualLink('.block-block-content', 'Edit');
     $assert_session->fieldValueEquals('Block description', 'Test block content');
     $assert_session->fieldValueEquals('Body', 'Test block content body');
 
-    // Check that the contextual link destination is valid.
+    // Make sure that the contextual link destination is correct.
     $session->getPage()->pressButton('Save');
     $this->waitForPage();
     $assert_session->pageTextContains('Test block content has been updated.');
     $this->assertEquals($page_url, $session->getCurrentUrl());
 
-    // Check that is possible to edit the view using the contextual link.
+    // Make sure that you can edit the view with the contextual link.
     $this->clickContextualLink('.block-views', 'Edit view');
 
-    // Check that the contextual link destination is valid.
+    // Make sure that the contextual link destination is correct.
     $session->getPage()->pressButton('Save');
     $this->waitForPage();
     $assert_session->pageTextContains("The view Who's online block has been saved.");

@@ -2,6 +2,7 @@
 
 namespace Drupal\Tests\page_manager\Unit;
 
+use PHPUnit\Framework\Attributes\Group;
 use Drupal\Core\Plugin\Context\Context;
 use Drupal\Core\Plugin\Context\EntityContext;
 use Drupal\Core\Plugin\Context\EntityContextDefinition;
@@ -17,13 +18,14 @@ use Prophecy\Argument;
  *
  * @group PageManager
  */
+#[Group('PageManager')]
 class CurrentUserContextTest extends PageContextTestBase {
 
   /**
    * @covers ::onPageContext
    */
   public function testOnPageContext() {
-    $currentUser = $this->createMock(AccountProxyInterface::class);
+    $currentUser = $this->createStub(AccountProxyInterface::class);
 
     $contextRepository = $this->createMock(LazyContextRepository::class);
     $currentUserContext = new EntityContext(new EntityContextDefinition('user', 'current_user_context'), $currentUser->getAccount());

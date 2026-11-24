@@ -5,13 +5,18 @@ namespace Drupal\Tests\profile\Functional;
 use Drupal\Component\Render\FormattableMarkup;
 use Drupal\Core\Session\AccountInterface;
 use Drupal\Core\Test\AssertMailTrait;
+use Drupal\user\Entity\Role;
 use Drupal\user\UserInterface;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * Tests attaching of profile entity forms to other forms.
  *
  * @group profile
  */
+#[RunTestsInSeparateProcesses]
+#[Group('profile')]
 class ProfileRegisterFormTest extends ProfileTestBase {
 
   use AssertMailTrait;
@@ -21,6 +26,7 @@ class ProfileRegisterFormTest extends ProfileTestBase {
    */
   protected static $modules = [
     'token',
+    'profile_test',
   ];
 
   /**
@@ -56,7 +62,9 @@ class ProfileRegisterFormTest extends ProfileTestBase {
       ->set('register', UserInterface::REGISTER_VISITORS)
       ->set('verify_mail', 0)
       ->save();
-    user_role_grant_permissions(AccountInterface::AUTHENTICATED_ROLE, ['view own test profile']);
+    Role::load(AccountInterface::AUTHENTICATED_ROLE)
+      ->grantPermission('view own test profile')
+      ->save();
 
     $this->drupalGet('user/register');
     // Verify that the additional profile field is attached and required.
@@ -86,7 +94,11 @@ class ProfileRegisterFormTest extends ProfileTestBase {
     $this->assertEquals(1, count($mails));
     $this->assertMailString('body', $full_name, 1);
 
-    $new_user = user_load_by_name($name);
+    $users = $this->container->get('entity_type.manager')->getStorage('user')->loadByProperties(['name' => $name]);
+    $new_user = reset($users);
+    // Verify hook_profile_insert() saw the new account as the owner.
+    \Drupal::state()->resetCache();
+    $this->assertSame([(int) $new_user->id()], \Drupal::state()->get('profile_test.insert_owners'));
     $this->assertTrue($new_user->isActive(), 'New account is active after registration.');
 
     /** @var \Drupal\profile\ProfileStorageInterface $storage */

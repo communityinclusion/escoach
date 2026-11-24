@@ -2,6 +2,8 @@
 
 namespace Drupal\Tests\memcache\Kernel;
 
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use Drupal\Core\Cache\CacheTagsChecksumPreloadInterface;
 use Drupal\KernelTests\KernelTestBase;
 use Drupal\memcache\Cache\TimestampCacheTagsChecksum;
@@ -16,6 +18,8 @@ use Drupal\memcache\MemcacheBackend;
  *
  * @see https://www.drupal.org/project/memcache/issues/3592346
  */
+#[Group('memcache')]
+#[RunTestsInSeparateProcesses]
 class MemcacheCacheTagsPreloadTest extends KernelTestBase {
 
   /**

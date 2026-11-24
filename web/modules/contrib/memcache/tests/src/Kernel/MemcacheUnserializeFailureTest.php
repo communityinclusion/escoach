@@ -2,6 +2,8 @@
 
 namespace Drupal\Tests\memcache\Kernel;
 
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use Drupal\Core\DependencyInjection\ContainerBuilder;
 use Drupal\Core\DependencyInjection\ServiceModifierInterface;
 use Drupal\KernelTests\KernelTestBase;
@@ -19,6 +21,8 @@ use Drupal\Tests\memcache\Kernel\Fixtures\ThrowingOnWakeup;
  *
  * @see https://www.drupal.org/project/memcache/issues/3096216
  */
+#[Group('memcache')]
+#[RunTestsInSeparateProcesses]
 class MemcacheUnserializeFailureTest extends KernelTestBase implements ServiceModifierInterface {
 
   /**

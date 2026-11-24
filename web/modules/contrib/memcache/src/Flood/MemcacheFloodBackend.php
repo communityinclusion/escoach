@@ -129,6 +129,9 @@ class MemcacheFloodBackend implements FloodInterface, PrefixFloodInterface {
 
   /**
    * {@inheritdoc}
+   *
+   * @return bool
+   *   TRUE if the event is allowed, FALSE if the threshold has been reached.
    */
   public function isAllowed($name, $threshold, $window = 3600, $identifier = NULL) {
     $identifier = $this->getIdentifier($identifier);

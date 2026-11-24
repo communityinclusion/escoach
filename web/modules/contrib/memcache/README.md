@@ -30,7 +30,7 @@ its locks and flood control too.
 
 ## Requirements
 
-- Drupal 9.5, 10 or 11.
+- Drupal 10.3 or later, 11 or 12.
 - PHP 8.1 or later.
 - A memcached server (1.6 or later recommended).
 - The [memcached PECL extension](https://pecl.php.net/package/memcached),
@@ -132,6 +132,7 @@ sections linked in the last column explain when to change a value.
 | `sasl` | unset | `['username' => …, 'password' => …]` for SASL over the binary protocol (deprecated upstream). [Authentication](#authentication) |
 | `failure_log_interval` | `60` | Seconds between "server unreachable" log entries across the PHP pool (needs APCu); `0` logs once per request. [When a server goes down](#when-a-server-goes-down) |
 | `status_connect_timeout` | `1000` | Milliseconds the status report waits for each server. [Status report](#status-report) |
+| `status_check_interval` | `60` | Seconds a server probe is reused by pages other than the status report; `0` probes every time. [Status report](#status-report) |
 | `report_evictions` | `TRUE` | Warn on the status report when a server has evicted items. [Status report](#status-report) |
 | `collect_statistics` | `FALSE` | Record every memcache operation for the Memcache Admin per-page table. Debugging only. [Debugging](#debugging) |
 | `debug` | `FALSE` | Log every cache operation and every failure. [Debugging](#debugging) |
@@ -479,7 +480,7 @@ services:
     factory: ['@memcache.lock.factory', get]
 ```
 
-**Flood control** (Drupal 10.1 or later) is the limit on failed logins,
+**Flood control** is the limit on failed logins,
 password resets, contact-form submissions and the like:
 ```yaml
 services:
@@ -648,7 +649,17 @@ Reports > Status report shows, without any extra module:
   with an error for builds older than 3.2.0 on PHP 8.1+.
 
 Each check waits `status_connect_timeout` milliseconds (default 1000) per
-server, so expect the page to be slow while a server is down.
+server, so expect the report to be slow while a server is down. Lower the
+timeout if a second per dead server is too long; a server that cannot answer
+a `get` in 250 ms is not much use as a cache anyway.
+
+Core also runs every module's runtime checks on the configuration overview
+page (`admin/config`) for users who may administer the site, to decide
+whether to show its "problems were detected" message. So that a dead server
+does not add a second to every view of that page, the server probe is reused
+there for `status_check_interval` seconds (default 60). The status report and
+`drush core:requirements` always probe. Set the interval to `0` to probe on
+every view.
 
 ### Memcache Admin
 
@@ -757,7 +768,10 @@ ddev phpunit web/modules/custom/memcache/tests/src/Kernel
 ddev phpcs
 ddev phpstan
 ```
-`web/`, `vendor/` and the downloaded phpcs/phpstan configs are gitignored. Do
+`web/`, `vendor/` and the downloaded phpcs/phpstan configs are gitignored, and
+`composer.json` stops core from scaffolding its own `.gitattributes` over the
+tracked one, which keeps `.ddev/` and the other development files out of the
+drupal.org packages. Do
 not mount a checkout that contains `web/` as another site's contrib module:
 core's extension discovery would find a second copy of every core module in
 it. The tests read `MEMCACHED_HOST` (exported by `.ddev/config.memcache.yaml`

@@ -2,6 +2,8 @@
 
 namespace Drupal\Tests\page_manager\Unit;
 
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Drupal\Core\Cache\Context\CacheContextsManager;
 use Drupal\Core\DependencyInjection\ContainerBuilder;
 use Drupal\Core\Entity\EntityTypeInterface;
@@ -22,6 +24,7 @@ use Prophecy\PhpUnit\ProphecyTrait;
  *
  * @group PageManager
  */
+#[Group('PageManager')]
 class PageAccessTest extends UnitTestCase {
 
   use ProphecyTrait;
@@ -136,6 +139,7 @@ class PageAccessTest extends UnitTestCase {
    *
    * @dataProvider providerTestAccessDelete
    */
+  #[DataProvider('providerTestAccessDelete')]
   public function testAccessDelete($is_new, $expected) {
     $this->entityType->getAdminPermission()->willReturn('test permission');
 

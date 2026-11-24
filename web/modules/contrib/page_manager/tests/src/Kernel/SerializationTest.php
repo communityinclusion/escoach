@@ -2,6 +2,8 @@
 
 namespace Drupal\Tests\page_manager\Kernel;
 
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use Drupal\Core\Plugin\Context\Context;
 use Drupal\Core\Plugin\Context\ContextDefinition;
 use Drupal\Core\StringTranslation\StringTranslationTrait;
@@ -16,6 +18,8 @@ use Drupal\page_manager\Plugin\DisplayVariant\PageBlockDisplayVariant;
  *
  * @group PageManager
  */
+#[Group('PageManager')]
+#[RunTestsInSeparateProcesses]
 class SerializationTest extends KernelTestBase {
 
   use StringTranslationTrait;
@@ -23,7 +27,7 @@ class SerializationTest extends KernelTestBase {
   /**
    * {@inheritdoc}
    */
-  protected static $modules = ['page_manager', 'path_alias', 'system', 'user'];
+  protected static $modules = ['page_manager', 'ctools', 'path_alias', 'system', 'user'];
 
   /**
    * {@inheritdoc}

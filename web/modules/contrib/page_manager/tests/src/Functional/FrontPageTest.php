@@ -2,6 +2,8 @@
 
 namespace Drupal\Tests\page_manager\Functional;
 
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use Drupal\block\Entity\Block;
 use Drupal\page_manager\Entity\Page;
 use Drupal\page_manager\Entity\PageVariant;
@@ -12,6 +14,8 @@ use Drupal\Tests\BrowserTestBase;
  *
  * @group page_manager
  */
+#[Group('page_manager')]
+#[RunTestsInSeparateProcesses]
 class FrontPageTest extends BrowserTestBase {
 
   use PageTestHelperTrait;
@@ -53,6 +57,7 @@ class FrontPageTest extends BrowserTestBase {
     $block = Block::create([
       'id' => $this->randomMachineName(),
       'plugin' => 'system_powered_by_block',
+      'theme' => $this->defaultTheme,
     ]);
     $block->save();
     $page_variant->getVariantPlugin()->setConfiguration([

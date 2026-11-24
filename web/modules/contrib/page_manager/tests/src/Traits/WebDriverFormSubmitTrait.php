@@ -18,7 +18,7 @@ trait WebDriverFormSubmitTrait {
   /**
    * {@inheritdoc}
    */
-  protected function submitForm(array $edit, $submit, $form_html_id = NULL) {
+  protected function submitForm(array $edit, $submit, $form_html_id = NULL): void {
     parent::submitForm($edit, $submit, $form_html_id);
     $this->waitForPage();
   }

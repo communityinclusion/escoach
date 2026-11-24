@@ -2,6 +2,8 @@
 
 namespace Drupal\Tests\page_manager_ui\FunctionalJavascript;
 
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use Drupal\FunctionalJavascriptTests\WebDriverTestBase;
 use Drupal\page_manager\Entity\Page;
 use Drupal\Tests\page_manager\Traits\WebDriverFormSubmitTrait;
@@ -11,6 +13,8 @@ use Drupal\Tests\page_manager\Traits\WebDriverFormSubmitTrait;
  *
  * @group page_manager_ui
  */
+#[Group('page_manager_ui')]
+#[RunTestsInSeparateProcesses]
 class PageManagerAdminTest extends WebDriverTestBase {
 
   use WebDriverFormSubmitTrait;
@@ -35,9 +39,6 @@ class PageManagerAdminTest extends WebDriverTestBase {
     $this->drupalPlaceBlock('local_actions_block');
     $this->drupalPlaceBlock('system_branding_block');
     $this->drupalPlaceBlock('page_title_block');
-
-    \Drupal::service('theme_installer')->install(['olivero']);
-    $this->config('system.theme')->set('admin', 'classy')->save();
 
     $roles = [
       'administer pages',

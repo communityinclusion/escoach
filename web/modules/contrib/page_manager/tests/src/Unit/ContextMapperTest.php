@@ -2,6 +2,7 @@
 
 namespace Drupal\Tests\page_manager\Unit;
 
+use PHPUnit\Framework\Attributes\Group;
 use Drupal\Core\DependencyInjection\ContainerBuilder;
 use Drupal\Core\Entity\EntityRepositoryInterface;
 use Drupal\Core\Plugin\Context\Context;
@@ -19,6 +20,7 @@ use Prophecy\PhpUnit\ProphecyTrait;
  *
  * @group PageManager
  */
+#[Group('PageManager')]
 class ContextMapperTest extends UnitTestCase {
 
   use ProphecyTrait;

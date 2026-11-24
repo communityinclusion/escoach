@@ -15,15 +15,10 @@
     "issues": "https://www.drupal.org/project/issues/migrate_source_csv",
     "source": "https://cgit.drupalcode.org/migrate_source_csv"
   },
-  "minimum-stability": "stable",
-  "prefer-stable": true,
-  "config": {
-    "preferred-install": "dist"
-  },
   "require": {
     "php": ">=7.1",
-    "drupal/core": ">=9.1",
-    "league/csv": "^9.1"
+    "drupal/core": ">=10.4",
+    "league/csv": "^9.27"
   },
   "require-dev": {
     "drupal/migrate_plus": ">=5.0"

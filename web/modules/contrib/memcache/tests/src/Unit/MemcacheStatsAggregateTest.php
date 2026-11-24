@@ -2,6 +2,7 @@
 
 namespace Drupal\Tests\memcache\Unit;
 
+use PHPUnit\Framework\Attributes\Group;
 use Drupal\Core\Site\Settings;
 use Drupal\memcache\Driver\MemcachedDriver;
 use Drupal\memcache\MemcacheSettings;
@@ -17,6 +18,7 @@ use Drupal\Tests\UnitTestCase;
  *
  * @group memcache
  */
+#[Group('memcache')]
 class MemcacheStatsAggregateTest extends UnitTestCase {
 
   /**

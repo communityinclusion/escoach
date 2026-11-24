@@ -2,6 +2,8 @@
 
 namespace Drupal\Tests\page_manager\Unit;
 
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Drupal\Core\DependencyInjection\ContainerBuilder;
 use Drupal\Core\Entity\EntityStorageInterface;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
@@ -16,6 +18,7 @@ use Prophecy\PhpUnit\ProphecyTrait;
  *
  * @group PageManager
  */
+#[Group('PageManager')]
 class PageVariantTest extends UnitTestCase {
 
   use ProphecyTrait;
@@ -67,6 +70,7 @@ class PageVariantTest extends UnitTestCase {
    * @covers ::getContexts
    * @dataProvider providerTestGetContexts
    */
+  #[DataProvider('providerTestGetContexts')]
   public function testGetContexts($static_contexts, $page_contexts, $expected) {
     $this->contextMapper->getContextValues([])->willReturn($static_contexts)->shouldBeCalledTimes(1);
     $this->page->getContexts()->willReturn($page_contexts)->shouldBeCalledTimes(1);

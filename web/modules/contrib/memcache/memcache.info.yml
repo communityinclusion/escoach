@@ -2,9 +2,9 @@ name: Memcache
 description: 'High performance integration with memcache.'
 type: module
 package: 'Performance and scalability'
-core_version_requirement: '^9.5 || ^10 || ^11'
+core_version_requirement: ^10.3 || ^11 || ^12
 
-# Information added by Drupal.org packaging script on 2026-09-30
-version: '8.x-2.9'
+# Information added by Drupal.org packaging script on 2026-11-03
+version: '8.x-2.10'
 project: 'memcache'
-datestamp: 1790800691
+datestamp: 1793684209

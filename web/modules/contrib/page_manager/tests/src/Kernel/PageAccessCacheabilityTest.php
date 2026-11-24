@@ -6,6 +6,8 @@ use Drupal\Core\Session\AnonymousUserSession;
 use Drupal\KernelTests\KernelTestBase;
 use Drupal\page_manager\Entity\Page;
 use Drupal\page_manager\Entity\PageVariant;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * Tests that access results carry the cacheability of their conditions.
@@ -15,6 +17,8 @@ use Drupal\page_manager\Entity\PageVariant;
  * @see \Drupal\page_manager\Entity\PageAccess
  * @see \Drupal\page_manager\Entity\PageVariantAccess
  */
+#[Group('page_manager')]
+#[RunTestsInSeparateProcesses]
 class PageAccessCacheabilityTest extends KernelTestBase {
 
   /**

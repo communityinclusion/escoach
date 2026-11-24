@@ -2,6 +2,7 @@
 
 namespace Drupal\Tests\page_manager\Unit;
 
+use PHPUnit\Framework\Attributes\Group;
 use Drupal\Component\Plugin\Exception\ContextException;
 use Drupal\Core\Config\Entity\ConfigEntityStorageInterface;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
@@ -20,6 +21,7 @@ use Symfony\Component\Routing\RouteCollection;
  * @coversDefaultClass \Drupal\page_manager\Routing\VariantRouteFilter
  * @group PageManager
  */
+#[Group('PageManager')]
 class VariantRouteFilterTest extends UnitTestCase {
 
   use ProphecyTrait;

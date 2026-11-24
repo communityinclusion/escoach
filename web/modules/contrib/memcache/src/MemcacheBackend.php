@@ -157,6 +157,9 @@ class MemcacheBackend implements CacheBackendInterface {
 
   /**
    * {@inheritdoc}
+   *
+   * @return object|false
+   *   The cache item or FALSE on failure.
    */
   public function get($cid, $allow_invalid = FALSE) {
     $cids = [$cid];
@@ -166,6 +169,9 @@ class MemcacheBackend implements CacheBackendInterface {
 
   /**
    * {@inheritdoc}
+   *
+   * @return array
+   *   An array of cache item objects indexed by cache ID.
    */
   public function getMultiple(&$cids, $allow_invalid = FALSE) {
     $cache = $this->memcache->getMulti($cids);

@@ -2,6 +2,8 @@
 
 namespace Drupal\Tests\memcache\Kernel;
 
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use Drupal\Core\Logger\RfcLogLevel;
 use Drupal\Core\Site\Settings;
 use Drupal\KernelTests\KernelTestBase;
@@ -18,6 +20,8 @@ use Psr\Log\AbstractLogger;
  * @see \Drupal\memcache\Driver\DriverBase::logFailure()
  * @see \Drupal\memcache\Driver\MemcachedDriver::checkResult()
  */
+#[Group('memcache')]
+#[RunTestsInSeparateProcesses]
 class MemcacheFailureLoggingTest extends KernelTestBase {
 
   /**
@@ -51,7 +55,6 @@ class MemcacheFailureLoggingTest extends KernelTestBase {
 
     // The once-per-request flag survives across tests in the same process.
     $flag = new \ReflectionProperty(DriverBase::class, 'failureLogged');
-    $flag->setAccessible(TRUE);
     $flag->setValue(NULL, FALSE);
 
     $this->container->get('logger.factory')->addLogger(new class($this) extends AbstractLogger {

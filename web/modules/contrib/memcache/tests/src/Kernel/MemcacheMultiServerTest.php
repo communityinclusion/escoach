@@ -2,6 +2,7 @@
 
 namespace Drupal\Tests\memcache\Kernel;
 
+use PHPUnit\Framework\Attributes\Group;
 use Drupal\Core\Site\Settings;
 use Drupal\KernelTests\KernelTestBase;
 use Drupal\memcache\Connection\ServerAddress;
@@ -25,6 +26,7 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
  * @group memcache
  */
 #[RunTestsInSeparateProcesses]
+#[Group('memcache')]
 class MemcacheMultiServerTest extends KernelTestBase {
 
   /**

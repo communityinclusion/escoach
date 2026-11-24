@@ -2,6 +2,8 @@
 
 namespace Drupal\Tests\page_manager\Unit;
 
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Drupal\page_manager\Routing\RouteAttributes;
 use Drupal\Tests\UnitTestCase;
 use Symfony\Component\Routing\Route;
@@ -10,6 +12,7 @@ use Symfony\Component\Routing\Route;
  * @coversDefaultClass \Drupal\page_manager\Routing\RouteAttributes
  * @group PageManager
  */
+#[Group('PageManager')]
 class RouteAttributesTest extends UnitTestCase {
 
   /**
@@ -17,6 +20,7 @@ class RouteAttributesTest extends UnitTestCase {
    *
    * @dataProvider providerTestExtractRawAttributes
    */
+  #[DataProvider('providerTestExtractRawAttributes')]
   public function testExtractRawAttributes(Route $route, $name, $path, array $expected) {
     $expected['_route_object'] = $route;
     $expected['_route'] = $name;

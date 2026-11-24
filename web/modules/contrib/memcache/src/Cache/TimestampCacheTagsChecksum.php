@@ -148,6 +148,9 @@ class TimestampCacheTagsChecksum implements CacheTagsChecksumInterface, CacheTag
 
   /**
    * {@inheritdoc}
+   *
+   * @return string
+   *   The current checksum for the given tags.
    */
   public function getCurrentChecksum(array $tags) {
     // Any cache writes in this request containing cache tags whose invalidation
@@ -177,6 +180,9 @@ class TimestampCacheTagsChecksum implements CacheTagsChecksumInterface, CacheTag
 
   /**
    * {@inheritdoc}
+   *
+   * @return bool
+   *   TRUE if the checksum is valid, FALSE otherwise.
    */
   public function isValid($checksum, array $tags) {
     // Cache reads involving tags whose invalidation has been delayed must be

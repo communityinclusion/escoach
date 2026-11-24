@@ -2,6 +2,10 @@
 
 namespace Drupal\Tests\memcache\Kernel;
 
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
+use Drupal\Component\Utility\DeprecationHelper;
+use Drupal\Core\Extension\Requirement\RequirementSeverity;
 use Drupal\Core\Site\Settings;
 use Drupal\KernelTests\KernelTestBase;
 use Drupal\memcache\Connection\AsciiAuthenticator;
@@ -22,6 +26,8 @@ use Drupal\memcache\MemcacheSettings;
  * @see \Drupal\memcache\Connection\AsciiAuthenticator
  * @see https://www.drupal.org/project/memcache/issues/3150893
  */
+#[Group('memcache')]
+#[RunTestsInSeparateProcesses]
 class MemcacheAsciiAuthTest extends KernelTestBase {
 
   /**
@@ -196,7 +202,7 @@ class MemcacheAsciiAuthTest extends KernelTestBase {
     $this->assertSame([$this->authHost => 'rejected'], $factory->checkAsciiAuthentication());
 
     $requirement = $this->requirement($factory);
-    $this->assertSame(REQUIREMENT_ERROR, $requirement['severity']);
+    $this->assertSame(DeprecationHelper::backwardsCompatibleCall(\Drupal::VERSION, '11.2.0', fn() => RequirementSeverity::Error, fn() => REQUIREMENT_ERROR), $requirement['severity']);
     $this->assertStringContainsString('refused the user drupal', strip_tags((string) $requirement['description']));
 
     $this->expectException(MemcacheException::class);
@@ -210,7 +216,9 @@ class MemcacheAsciiAuthTest extends KernelTestBase {
   public function testRequirementsAuthenticated() {
     $requirement = $this->requirement($this->factoryFor($this->authHost, ['ascii_auth' => $this->credentials]));
 
-    $this->assertContains($requirement['severity'], [REQUIREMENT_OK, REQUIREMENT_WARNING]);
+    $ok = DeprecationHelper::backwardsCompatibleCall(\Drupal::VERSION, '11.2.0', fn() => RequirementSeverity::OK, fn() => REQUIREMENT_OK);
+    $warning = DeprecationHelper::backwardsCompatibleCall(\Drupal::VERSION, '11.2.0', fn() => RequirementSeverity::Warning, fn() => REQUIREMENT_WARNING);
+    $this->assertContains($requirement['severity'], [$ok, $warning]);
     $this->assertStringContainsString('Authenticated as ' . $this->credentials['username'], strip_tags((string) $requirement['value']));
   }
 
@@ -223,7 +231,7 @@ class MemcacheAsciiAuthTest extends KernelTestBase {
 
     $this->assertSame([$server => 'not_required'], $factory->checkAsciiAuthentication());
     $requirement = $this->requirement($factory);
-    $this->assertSame(REQUIREMENT_WARNING, $requirement['severity']);
+    $this->assertSame(DeprecationHelper::backwardsCompatibleCall(\Drupal::VERSION, '11.2.0', fn() => RequirementSeverity::Warning, fn() => REQUIREMENT_WARNING), $requirement['severity']);
     $this->assertSame('Not enforced', (string) $requirement['value']);
 
     // The cache itself keeps working: the authentication "set" is just a
@@ -244,7 +252,7 @@ class MemcacheAsciiAuthTest extends KernelTestBase {
     ]);
 
     $requirement = $this->requirement($factory);
-    $this->assertSame(REQUIREMENT_ERROR, $requirement['severity']);
+    $this->assertSame(DeprecationHelper::backwardsCompatibleCall(\Drupal::VERSION, '11.2.0', fn() => RequirementSeverity::Error, fn() => REQUIREMENT_ERROR), $requirement['severity']);
     $this->assertSame('Conflicting settings', (string) $requirement['value']);
   }
 
@@ -274,7 +282,6 @@ class MemcacheAsciiAuthTest extends KernelTestBase {
     $id = function (array $settings) {
       $factory = $this->factoryFor($this->authHost, $settings + ['persistent' => TRUE]);
       $method = new \ReflectionMethod($factory, 'getPersistentId');
-      $method->setAccessible(TRUE);
       return $method->invoke($factory, 'default');
     };
 

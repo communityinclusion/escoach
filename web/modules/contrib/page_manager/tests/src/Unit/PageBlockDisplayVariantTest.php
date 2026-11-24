@@ -2,9 +2,10 @@
 
 namespace Drupal\Tests\page_manager\Unit;
 
+use PHPUnit\Framework\Attributes\Group;
 use Drupal\Component\Uuid\UuidInterface;
 use Drupal\Core\Access\AccessResult;
-use Drupal\Core\Block\BlockManager;
+use Drupal\Core\Block\BlockManagerInterface;
 use Drupal\Core\Block\BlockPluginInterface;
 use Drupal\Core\Cache\Context\CacheContextsManager;
 use Drupal\Core\Condition\ConditionManager;
@@ -28,6 +29,7 @@ use Symfony\Component\DependencyInjection\ContainerBuilder;
  *
  * @group PageManager
  */
+#[Group('PageManager')]
 class PageBlockDisplayVariantTest extends UnitTestCase {
 
   use ProphecyTrait;
@@ -50,7 +52,7 @@ class PageBlockDisplayVariantTest extends UnitTestCase {
     $context_handler = $this->prophesize(ContextHandlerInterface::class);
     $uuid_generator = $this->prophesize(UuidInterface::class);
     $token = $this->prophesize(Token::class);
-    $block_manager = $this->prophesize(BlockManager::class);
+    $block_manager = $this->prophesize(BlockManagerInterface::class);
     $condition_manager = $this->prophesize(ConditionManager::class);
     $module_handler = $this->prophesize(ModuleHandlerInterface::class);
 
@@ -146,8 +148,8 @@ class PageBlockDisplayVariantTest extends UnitTestCase {
     $module_handler->alter();
     $uuid_generator = $this->prophesize(UuidInterface::class);
     $page_title = 'Page title';
-    $token = $this->createMock(Token::class);
-    $block_manager = $this->prophesize(BlockManager::class);
+    $token = $this->createStub(Token::class);
+    $block_manager = $this->prophesize(BlockManagerInterface::class);
     $condition_manager = $this->prophesize(ConditionManager::class);
 
     $variant_plugin = $this->getMockBuilder(PageBlockDisplayVariant::class)
@@ -213,7 +215,7 @@ class PageBlockDisplayVariantTest extends UnitTestCase {
     $context_handler = $this->prophesize(ContextHandlerInterface::class);
     $uuid_generator = $this->prophesize(UuidInterface::class);
     $token = $this->prophesize(Token::class);
-    $block_manager = $this->prophesize(BlockManager::class);
+    $block_manager = $this->prophesize(BlockManagerInterface::class);
     $condition_manager = $this->prophesize(ConditionManager::class);
     $module_handler = $this->prophesize(ModuleHandlerInterface::class);
 

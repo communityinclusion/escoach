@@ -1,7 +1,9 @@
 <?php
 
-namespace Drupal\Tests\page_manager_ui\Functional;
+namespace Drupal\Tests\page_manager_ui\FunctionalJavascript;
 
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use Drupal\FunctionalJavascriptTests\WebDriverTestBase;
 use Drupal\Tests\page_manager\Traits\WebDriverFormSubmitTrait;
 
@@ -10,6 +12,8 @@ use Drupal\Tests\page_manager\Traits\WebDriverFormSubmitTrait;
  *
  * @group page_manager_ui
  */
+#[Group('page_manager_ui')]
+#[RunTestsInSeparateProcesses]
 class PageParametersTest extends WebDriverTestBase {
 
   use WebDriverFormSubmitTrait;

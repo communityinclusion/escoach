@@ -10,12 +10,17 @@ use Drupal\page_manager\Plugin\PageManagerMenu\MenuAction;
 use Drupal\page_manager\Plugin\PageManagerMenu\MenuTab;
 use Drupal\page_manager\Plugin\PageManagerMenu\NormalMenu;
 use Drupal\Tests\SchemaCheckTestTrait;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * Tests the menu entries a page can provide.
  *
  * @group page_manager
  */
+#[Group('page_manager')]
+#[RunTestsInSeparateProcesses]
 class PageMenuTest extends KernelTestBase {
 
   use SchemaCheckTestTrait;
@@ -81,6 +86,7 @@ class PageMenuTest extends KernelTestBase {
    *
    * @dataProvider providerMenuSettings
    */
+  #[DataProvider('providerMenuSettings')]
   public function testMenuSettingsConfigSchema($menu_type, array $menu_settings) {
     $page = Page::create([
       'id' => 'menu_schema_test',

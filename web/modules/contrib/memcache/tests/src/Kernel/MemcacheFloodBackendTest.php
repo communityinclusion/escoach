@@ -2,6 +2,8 @@
 
 namespace Drupal\Tests\memcache\Kernel;
 
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use Drupal\Component\Datetime\TimeInterface;
 use Drupal\Core\DependencyInjection\ContainerBuilder;
 use Drupal\Core\DependencyInjection\ServiceModifierInterface;
@@ -21,6 +23,8 @@ use Symfony\Component\HttpFoundation\Request;
  *
  * @group memcache
  */
+#[Group('memcache')]
+#[RunTestsInSeparateProcesses]
 class MemcacheFloodBackendTest extends KernelTestBase implements ServiceModifierInterface {
 
   /**
@@ -70,7 +74,7 @@ class MemcacheFloodBackendTest extends KernelTestBase implements ServiceModifier
    *   The backend.
    */
   protected function createBackend() {
-    $time = $this->createMock(TimeInterface::class);
+    $time = $this->createStub(TimeInterface::class);
     $time->method('getRequestTime')->willReturnCallback(function () {
       return $this->now;
     });
@@ -247,7 +251,7 @@ class MemcacheFloodBackendTest extends KernelTestBase implements ServiceModifier
     $client->addServer($hostname, (int) $port);
     $client->event = ['time' => $this->now, 'expire' => $this->now + 3600];
 
-    $time = $this->createMock(TimeInterface::class);
+    $time = $this->createStub(TimeInterface::class);
     $time->method('getRequestTime')->willReturnCallback(function () {
       return $this->now;
     });
@@ -299,7 +303,7 @@ class MemcacheFloodBackendTest extends KernelTestBase implements ServiceModifier
     $client->addServer($hostname, (int) $port);
     $client->event = ['time' => $this->now, 'expire' => $this->now + 3600];
 
-    $time = $this->createMock(TimeInterface::class);
+    $time = $this->createStub(TimeInterface::class);
     $time->method('getRequestTime')->willReturnCallback(function () {
       return $this->now;
     });

@@ -2,6 +2,7 @@
 
 namespace Drupal\Tests\memcache\Kernel;
 
+use PHPUnit\Framework\Attributes\Group;
 use Drupal\Core\Site\Settings;
 use Drupal\KernelTests\KernelTestBase;
 use Drupal\memcache\Connection\MemcachedConnection;
@@ -24,6 +25,7 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
  * @see \Drupal\memcache\Driver\MemcacheDriverFactory::getPersistentId()
  */
 #[RunTestsInSeparateProcesses]
+#[Group('memcache')]
 class MemcachePersistentConnectionTest extends KernelTestBase {
 
   /**

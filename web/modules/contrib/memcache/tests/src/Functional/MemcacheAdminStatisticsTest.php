@@ -2,6 +2,8 @@
 
 namespace Drupal\Tests\memcache\Functional;
 
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use Drupal\Tests\BrowserTestBase;
 
 /**
@@ -11,6 +13,8 @@ use Drupal\Tests\BrowserTestBase;
  *
  * @see \Drupal\memcache_admin\EventSubscriber\MemcacheServerStatsSubscriber
  */
+#[Group('memcache')]
+#[RunTestsInSeparateProcesses]
 class MemcacheAdminStatisticsTest extends BrowserTestBase {
 
   /**
