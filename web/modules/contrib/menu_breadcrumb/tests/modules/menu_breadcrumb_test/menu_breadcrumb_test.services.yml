@@ -1,0 +1,5 @@
+services:
+  menu_breadcrumb_test.route_subscriber:
+    class: Drupal\menu_breadcrumb_test\Routing\RouteSubscriber
+    tags:
+      - { name: event_subscriber }

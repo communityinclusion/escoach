@@ -95,17 +95,17 @@ class GoogleMapsService {
    *   The language manager.
    * @param \Symfony\Component\HttpFoundation\RequestStack $request_stack
    *   The request stack.
-   * @param \Drupal\core\Extension\ModuleHandlerInterface $module_handler
+   * @param \Drupal\Core\Extension\ModuleHandlerInterface $module_handler
    *   The module handler.
    * @param \Drupal\key\KeyRepositoryInterface|null $key_repository
    *   The Key repository object.
    */
   public function __construct(
-    ConfigFactoryInterface   $config_factory,
+    ConfigFactoryInterface $config_factory,
     LanguageManagerInterface $language_manager,
-    RequestStack             $request_stack,
-    ModuleHandlerInterface   $module_handler,
-    ?KeyRepositoryInterface  $key_repository = NULL,
+    RequestStack $request_stack,
+    ModuleHandlerInterface $module_handler,
+    ?KeyRepositoryInterface $key_repository = NULL,
   ) {
     $this->config = $config_factory;
     $this->languageManager = $language_manager;

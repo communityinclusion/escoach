@@ -26,5 +26,11 @@
     "require": {
         "drupal/core": "^10.3 || ^11",
         "drupal/geofield": "^1.31 || ^10.3"
+    },
+    "require-dev": {
+        "drupal/key": "^1.0"
+    },
+    "suggest": {
+        "drupal/key": "Allows storing the Google Maps API key with the Key module."
     }
 }

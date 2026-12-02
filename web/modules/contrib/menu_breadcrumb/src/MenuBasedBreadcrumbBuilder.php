@@ -2,6 +2,7 @@
 
 namespace Drupal\menu_breadcrumb;
 
+use Drupal\Component\Plugin\Exception\PluginNotFoundException;
 use Drupal\Component\Utility\SortArray;
 use Drupal\Core\Breadcrumb\Breadcrumb;
 use Drupal\Core\Breadcrumb\BreadcrumbBuilderInterface;
@@ -19,14 +20,16 @@ use Drupal\Core\Lock\LockBackendInterface;
 use Drupal\Core\Menu\MenuActiveTrail;
 use Drupal\Core\Menu\MenuActiveTrailInterface;
 use Drupal\Core\Menu\MenuLinkManagerInterface;
+use Drupal\Core\Path\PathMatcherInterface;
 use Drupal\Core\Routing\AdminContext;
 use Drupal\Core\Routing\RouteMatchInterface;
+use Drupal\Core\Routing\RouteProviderInterface;
 use Drupal\Core\StringTranslation\StringTranslationTrait;
 use Drupal\Core\Url;
 use Drupal\menu_link_content\Plugin\Menu\MenuLinkContent;
 use Drupal\node\NodeInterface;
-use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
+use Symfony\Component\Routing\Exception\RouteNotFoundException;
 
 /**
  * {@inheritdoc}
@@ -140,6 +143,20 @@ class MenuBasedBreadcrumbBuilder implements BreadcrumbBuilderInterface {
   private $contentLanguage;
 
   /**
+   * The route provider.
+   *
+   * @var \Drupal\Core\Routing\RouteProviderInterface
+   */
+  protected $routeProvider;
+
+  /**
+   * The path matcher.
+   *
+   * @var \Drupal\Core\Path\PathMatcherInterface
+   */
+  private $pathMatcher;
+
+  /**
    * {@inheritdoc}
    */
   public function __construct(
@@ -153,7 +170,21 @@ class MenuBasedBreadcrumbBuilder implements BreadcrumbBuilderInterface {
     EntityTypeManagerInterface $entity_type_manager,
     CacheBackendInterface $cache_menu,
     LockBackendInterface $lock,
+    ?RouteProviderInterface $route_provider = NULL,
+    ?PathMatcherInterface $path_matcher = NULL,
   ) {
+    // After 2.0.1 $route_provider and $path_matcher were added. Optional so
+    // subclasses built against constructor <= 2.0.1 work; remove fallbacks &
+    // deprecations in 3.x.
+    if ($route_provider === NULL) {
+      @trigger_error('Calling ' . __METHOD__ . ' without the $route_provider argument is deprecated in menu_breadcrumb:2.1.0 and will be required in menu_breadcrumb:3.0.0. See https://www.drupal.org/project/menu_breadcrumb/issues/3537300', E_USER_DEPRECATED);
+      $route_provider = \Drupal::service('router.route_provider');
+    }
+    if ($path_matcher === NULL) {
+      @trigger_error('Calling ' . __METHOD__ . ' without the $path_matcher argument is deprecated in menu_breadcrumb:2.1.0 and will be required in menu_breadcrumb:3.0.0. See https://www.drupal.org/project/menu_breadcrumb/issues/3537300', E_USER_DEPRECATED);
+      $path_matcher = \Drupal::service('path.matcher');
+    }
+
     $this->configFactory = $config_factory;
     $this->menuActiveTrail = $menu_active_trail;
     $this->menuLinkManager = $menu_link_manager;
@@ -164,6 +195,8 @@ class MenuBasedBreadcrumbBuilder implements BreadcrumbBuilderInterface {
     $this->entityTypeManager = $entity_type_manager;
     $this->cacheMenu = $cache_menu;
     $this->lock = $lock;
+    $this->routeProvider = $route_provider;
+    $this->pathMatcher = $path_matcher;
     $this->config = $this->configFactory->get('menu_breadcrumb.settings');
   }
 
@@ -233,7 +266,7 @@ class MenuBasedBreadcrumbBuilder implements BreadcrumbBuilderInterface {
         if ($this->config->get('derived_active_trail')) {
           // Do not use the global MenuActiveTrail service because we need one
           // which is aware of the given routeMatch, not of the global one.
-          $menuActiveTrail = new MenuActiveTrail($this->menuLinkManager, $route_match, $this->cacheMenu, $this->lock);
+          $menuActiveTrail = new MenuActiveTrail($this->menuLinkManager, $route_match, $this->cacheMenu, $this->lock, $this->pathMatcher);
           $trail_ids = $menuActiveTrail->getActiveTrailIds($menu_name);
         }
         else {
@@ -261,7 +294,20 @@ class MenuBasedBreadcrumbBuilder implements BreadcrumbBuilderInterface {
             // values so we check all terms in the order they are listed.
             foreach ($field->referencedEntities() as $term) {
               $url = $term->toUrl();
-              $route_links = $this->menuLinkManager->loadLinksByRoute($url->getRouteName(), $url->getRouteParameters(), $menu_name);
+              $route_name = $url->getRouteName();
+              $route_parameters = $url->getRouteParameters();
+
+              // Menu links are stored in the menu tree keyed by route
+              // parameters. If link stored from a path it has the route's
+              // non-internal default parameters; if link stored from an
+              // entity: or route: URI do not. Try both.
+              $route_links = $this->menuLinkManager->loadLinksByRoute($route_name, $route_parameters, $menu_name);
+              if (empty($route_links)) {
+                $route_parameters_with_defaults = $this->addRouteDefaultParameters($route_name, $route_parameters);
+                if ($route_parameters_with_defaults !== $route_parameters) {
+                  $route_links = $this->menuLinkManager->loadLinksByRoute($route_name, $route_parameters_with_defaults, $menu_name);
+                }
+              }
               if (!empty($route_links)) {
                 // Successfully found taxonomy attachment, so pass to build():
                 // - the menu in which we have found the attachment
@@ -316,7 +362,15 @@ class MenuBasedBreadcrumbBuilder implements BreadcrumbBuilderInterface {
     // Generate basic breadcrumb trail from active trail.
     // Keep same link ordering as Menu Breadcrumb (so also reverses menu trail)
     foreach (array_reverse($this->menuTrail) as $id) {
-      $plugin = $this->menuLinkManager->createInstance($id);
+      // The cached active trail can outlive a menu link. Skip the missing level
+      // rather than let the exception take the page down for every visitor
+      // until the caches are flushed.
+      try {
+        $plugin = $this->menuLinkManager->createInstance($id);
+      }
+      catch (PluginNotFoundException) {
+        continue;
+      }
 
       // Skip items that have an empty URL if the option is set.
       if ($this->config->get('exclude_empty_url') && empty($plugin->getUrlObject()->toString())) {
@@ -352,7 +406,6 @@ class MenuBasedBreadcrumbBuilder implements BreadcrumbBuilderInterface {
     $label = $this->config->get('front_title') ?
       $this->configFactory->get('system.site')->get('name') :
       $this->t('Home', [], ['langcode' => $langcode]);
-    // (https://www.drupal.org/docs/develop/standards/coding-standards#array)
     $home_link = Link::createFromRoute($label, '<front>');
 
     // The first link from the menu trail, being the root, may be the
@@ -361,25 +414,30 @@ class MenuBasedBreadcrumbBuilder implements BreadcrumbBuilderInterface {
     // case it's arguable that the node-based pathname would be preferred.)
     $front_page = $site_config->get('page.front');
     $front_url = Url::fromUri("internal:$front_page");
-    $first_url = $links[0]->getUrl();
-    // If options are set to remove <front>, strip off that link, otherwise
-    // replace it with a breadcrumb named according to option settings:
-    if (($first_url->isRouted() && $front_url->isRouted()) &&
-      ($front_url->getRouteName() === $first_url->getRouteName()) &&
-      ($front_url->getRouteParameters() === $first_url->getRouteParameters())) {
-
-      // According to the confusion hopefully cleared up in issue 2754521, the
-      // sense of "remove_home" is slightly different than in Menu Breadcrumb:
-      // we remove any match with <front> rather than replacing it.
-      if ($this->config->get('remove_home')) {
-        array_shift($links);
+    if (!empty($links)) {
+      $first_url = $links[0]->getUrl();
+      // If options are set to remove <front>, strip off that link, otherwise
+      // replace it with a breadcrumb named according to option settings:
+      if (($first_url->isRouted() && $front_url->isRouted()) &&
+        ($front_url->getRouteName() === $first_url->getRouteName()) &&
+        ($front_url->getRouteParameters() === $first_url->getRouteParameters())) {
+        if ($this->config->get('remove_home')) {
+          array_shift($links);
+        }
+        elseif ($this->config->get('front_title') != 2) {
+          $links[0] = $home_link;
+        }
       }
-      elseif ($this->config->get('front_title') != 2) {
-        $links[0] = $home_link;
+      else {
+        // If trail doesn't begin with home, and add_home is set, add it.
+        if ($this->config->get('add_home')) {
+          array_unshift($links, $home_link);
+        }
       }
     }
     else {
-      // If trail *doesn't* begin with the home page, add it if that option set.
+      // Empty trail (e.g. no menu trail or current page not in trail): add
+      // home link if that option is set.
       if ($this->config->get('add_home')) {
         array_unshift($links, $home_link);
       }
@@ -410,11 +468,14 @@ class MenuBasedBreadcrumbBuilder implements BreadcrumbBuilderInterface {
    */
   protected function addMissingCurrentPage(array &$links, RouteMatchInterface $route_match) {
     // Check if the current page is already present.
+    //
+    // Comparison of route parameters is not strict (== not ===) because we do
+    // not care about the order of parameters.
     if (!empty($links)) {
       $last_url = end($links)->getUrl();
       if ($last_url->isRouted() &&
         $last_url->getRouteName() === $route_match->getRouteName() &&
-        $last_url->getRouteParameters() === $route_match->getRawParameters()->all()
+        $last_url->getRouteParameters() == $route_match->getRawParameters()->all()
       ) {
         // We already have a link, so no need to add one.
         return;
@@ -425,12 +486,7 @@ class MenuBasedBreadcrumbBuilder implements BreadcrumbBuilderInterface {
     // This can happen if the active trail is only partial, and doesn't reach
     // the current page, or if a taxonomy attachment is used.
     $route = $route_match->getRouteObject();
-    $request = Request::create($route->getPath());
-    // Performance optimization: set a short accept header to reduce overhead in
-    // AcceptHeaderMatcher when matching the request.
-    $request->headers->set('Accept', 'text/html');
-    $request->attributes->add($route_match->getParameters()->all());
-    $title = $this->titleResolver->getTitle($request, $route);
+    $title = $this->titleResolver->getTitle($this->currentRequest, $route);
     if (isset($title)) {
       $links[] = Link::fromTextAndUrl($title,
         Url::fromRouteMatch($route_match));
@@ -445,6 +501,36 @@ class MenuBasedBreadcrumbBuilder implements BreadcrumbBuilderInterface {
    */
   protected function getMenus(): array {
     return $this->config->get('menu_breadcrumb_menus') ?: [];
+  }
+
+  /**
+   * Merges a route's non-internal default parameters into a parameter set.
+   *
+   * Since core issue #3277784 those defaults are part of the route parameters
+   * a request (and a menu link stored from a path) carries.
+   *
+   * @param string $route_name
+   *   The route name.
+   * @param array $route_parameters
+   *   The explicit route parameters.
+   *
+   * @return array
+   *   The parameters plus any scalar, non-internal route defaults. Unchanged
+   *   if the route has no such defaults or cannot be found.
+   */
+  protected function addRouteDefaultParameters(string $route_name, array $route_parameters): array {
+    try {
+      $route = $this->routeProvider->getRouteByName($route_name);
+    }
+    catch (RouteNotFoundException) {
+      return $route_parameters;
+    }
+    foreach ($route->getDefaults() as $name => $value) {
+      if (is_scalar($value) && !str_starts_with($name, '_')) {
+        $route_parameters += [$name => $value];
+      }
+    }
+    return $route_parameters;
   }
 
   /**

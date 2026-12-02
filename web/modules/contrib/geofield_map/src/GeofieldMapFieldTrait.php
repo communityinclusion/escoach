@@ -2,9 +2,12 @@
 
 namespace Drupal\geofield_map;
 
+use Drupal\Component\Utility\Html;
 use Drupal\Component\Utility\UrlHelper;
+use Drupal\Core\Cache\CacheableMetadata;
 use Drupal\Core\Form\FormStateInterface;
 use Drupal\Core\Logger\LoggerChannelTrait;
+use Drupal\Core\Render\RendererInterface;
 use Drupal\Core\Url;
 use Drupal\geofield\Plugin\Field\FieldType\GeofieldItem;
 
@@ -365,6 +368,56 @@ trait GeofieldMapFieldTrait {
     }
 
     return $datum;
+  }
+
+  /**
+   * Sanitizes a raw field item value to be used as infowindow content.
+   *
+   * The infowindow content is injected as HTML in the client (Google Maps
+   * InfoWindow::setContent() and innerHTML), so any raw (stored) field value
+   * must be made safe on the server side before being exposed to the JS:
+   * - values with a text format are processed through that format (the same
+   *   way Drupal renders formatted text fields);
+   * - any other value is treated as plain text and HTML escaped.
+   *
+   * @param array $value
+   *   The field item value array (i.e. an item of FieldItemList::getValue()).
+   * @param \Drupal\Core\Render\RendererInterface $renderer
+   *   The renderer, used to apply the text format of formatted values.
+   * @param string|null $langcode
+   *   The language code used for the text processing.
+   * @param \Drupal\Core\Cache\CacheableMetadata|null $cacheability
+   *   (optional) A cacheability object the text format cacheability (if any)
+   *   is added to.
+   *
+   * @return string
+   *   The sanitized infowindow content.
+   */
+  protected function sanitizeInfowindowValue(
+    array $value,
+    RendererInterface $renderer,
+    ?string $langcode = NULL,
+    ?CacheableMetadata $cacheability = NULL,
+  ): string {
+    $raw_value = $value['value'] ?? NULL;
+    if (!is_scalar($raw_value) || (string) $raw_value === '') {
+      return '';
+    }
+    $raw_value = (string) $raw_value;
+
+    if (!empty($value['format']) && is_string($value['format'])) {
+      $build = [
+        '#type' => 'processed_text',
+        '#text' => $raw_value,
+        '#format' => $value['format'],
+        '#langcode' => $langcode ?? '',
+      ];
+      $output = (string) $renderer->renderInIsolation($build);
+      $cacheability?->addCacheableDependency(CacheableMetadata::createFromRenderArray($build));
+      return $output;
+    }
+
+    return Html::escape($raw_value);
   }
 
   /**

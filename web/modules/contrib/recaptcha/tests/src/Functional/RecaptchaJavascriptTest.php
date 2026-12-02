@@ -2,6 +2,8 @@
 
 namespace Drupal\Tests\recaptcha\Functional;
 
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use Drupal\Core\Url;
 use Drupal\FunctionalJavascriptTests\WebDriverTestBase;
 
@@ -14,6 +16,8 @@ use Drupal\FunctionalJavascriptTests\WebDriverTestBase;
  *
  * @dependencies recaptcha
  */
+#[Group('reCAPTCHA')]
+#[RunTestsInSeparateProcesses]
 class RecaptchaJavascriptTest extends WebDriverTestBase {
 
   /**
@@ -108,7 +112,7 @@ class RecaptchaJavascriptTest extends WebDriverTestBase {
   /**
    * {@inheritdoc}
    */
-  protected function submitForm(array $edit, $submit, $form_html_id = NULL) {
+  protected function submitForm(array $edit, $submit, $form_html_id = NULL): void {
     parent::submitForm($edit, $submit, $form_html_id);
 
     // Because we're submitting the form via AJAX give it 500ms before we test

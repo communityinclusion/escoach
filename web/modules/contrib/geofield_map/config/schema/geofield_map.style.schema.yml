@@ -5,11 +5,8 @@ views.style.geofield_google_map:
   label: Geofield Google Map
   mapping:
     data_source:
-      type: sequence
+      type: ignore
       label: 'Data sources'
-      sequence:
-        type: string
-        label: 'Data source'
     entity_source:
       type: string
       label: Entity source
@@ -184,11 +181,77 @@ views.style.geofield_google_map:
                   label: Table
             geofieldmap_entity_type_url:
               type: mapping
+              label: 'Entity type image select'
               mapping:
                 values:
                   type: sequence
+                  label: Values
                   sequence:
-                    - type: mapping
+                    type: geofield_map.themer_value
+                id:
+                  type: string
+                  label: ID
+                description:
+                  type: text
+                  label: Description
+            geofieldmap_list_fields_url:
+              type: mapping
+              label: 'List type field image select'
+              mapping:
+                values:
+                  type: mapping
+                  label: Values
+                  mapping:
+                    list_field:
+                      type: string
+                      label: 'List field'
+                    fields:
+                      type: sequence
+                      label: Fields
+                      sequence:
+                        type: mapping
+                        label: Field
+                        mapping:
+                          options:
+                            type: sequence
+                            label: Options
+                            sequence:
+                              type: geofield_map.themer_value
+                id:
+                  type: string
+                  label: ID
+                description:
+                  type: text
+                  label: Description
+            geofieldmap_taxonomy_term_url:
+              type: mapping
+              label: 'Taxonomy term image select'
+              mapping:
+                values:
+                  type: mapping
+                  label: Values
+                  mapping:
+                    taxonomy_field:
+                      type: string
+                      label: 'Taxonomy field'
+                    fields:
+                      type: sequence
+                      label: Fields
+                      sequence:
+                        type: mapping
+                        label: Field
+                        mapping:
+                          terms:
+                            type: sequence
+                            label: Terms
+                            sequence:
+                              type: geofield_map.themer_value
+                id:
+                  type: string
+                  label: ID
+                description:
+                  type: text
+                  label: Description
     map_oms:
       type: mapping
       label: Map oms
@@ -259,3 +322,23 @@ views.style.geofield_google_map:
         lazy_load:
           type: boolean
           label: Lazy load
+
+geofield_map.themer_value:
+  type: mapping
+  label: 'Map themer value'
+  mapping:
+    weight:
+      type: string
+      label: Weight
+    label_alias:
+      type: label
+      label: 'Label alias'
+    icon_file:
+      type: string
+      label: 'Icon file'
+    label:
+      type: label
+      label: Label
+    legend_exclude:
+      type: integer
+      label: 'Exclude from legend'

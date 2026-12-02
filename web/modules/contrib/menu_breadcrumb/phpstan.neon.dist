@@ -7,3 +7,11 @@ parameters:
     - .
   ignoreErrors:
     - "#^Unsafe usage of new static#"
+    -
+      # BC fallback test for subclasses built against constructor in 2.0.1,
+      # before $route_provider + $path_matcher params.
+      # @see https://www.drupal.org/project/menu_breadcrumb/issues/3537300
+      # @see https://www.drupal.org/project/menu_breadcrumb/issues/3392139
+      identifier: globalDrupalDependencyInjection.useDependencyInjection
+      count: 2
+      path: src/MenuBasedBreadcrumbBuilder.php

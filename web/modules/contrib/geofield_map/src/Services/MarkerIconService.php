@@ -2,6 +2,8 @@
 
 namespace Drupal\geofield_map\Services;
 
+use Drupal\Component\Serialization\Exception\InvalidDataTypeException;
+use Drupal\Component\Serialization\Yaml;
 use Drupal\Component\Utility\Bytes;
 use Drupal\Component\Utility\UrlHelper;
 use Drupal\Core\Extension\ExtensionPathResolver;
@@ -18,11 +20,9 @@ use Drupal\Core\Extension\ModuleHandlerInterface;
 use Drupal\file\FileInterface;
 use Drupal\file\Entity\File;
 use Symfony\Component\HttpFoundation\RequestStack;
-use Symfony\Component\Yaml\Yaml;
 use Drupal\Core\Url;
 use Drupal\Core\Config\Config;
 use Drupal\Core\Entity\EntityStorageException;
-use Symfony\Component\Yaml\Exception\ParseException;
 use Drupal\Component\Utility\Unicode;
 use Drupal\Core\Utility\LinkGeneratorInterface;
 use Drupal\Core\Render\ElementInfoManagerInterface;
@@ -153,7 +153,7 @@ class MarkerIconService {
    */
   protected function setDefaultIconStyle() {
     $image_style_path = $this->extensionPathResolver->getPath('module', 'geofield_map') . '/config/optional/image.style.geofield_map_default_icon_style.yml';
-    $image_style_data = Yaml::parse(file_get_contents($image_style_path));
+    $image_style_data = Yaml::decode(file_get_contents($image_style_path));
     $geofield_map_default_icon_style = $this->config->getEditable('image.style.geofield_map_default_icon_style');
     if ($geofield_map_default_icon_style instanceof Config) {
       $geofield_map_default_icon_style->setData($image_style_data)->save(TRUE);
@@ -194,28 +194,36 @@ class MarkerIconService {
     $regex = '/\.(' . preg_replace('/ +/', '|', preg_quote(($this->allowedExtension ?: ''))) . ')$/i';
     $security = $this->geofieldMapSettings->get('theming.markers_location.security');
     $rel_path = $this->geofieldMapSettings->get('theming.markers_location.rel_path');
+    $theming_folder = $security . $rel_path;
     try {
-      $files = $this->fileSystem->scanDirectory($security . $rel_path, $regex);
-      $additional_markers_location = $this->geofieldMapSettings->get('theming.additional_markers_location');
-      if (!empty($additional_markers_location)) {
-        $additional_files = $this->fileSystem->scanDirectory($additional_markers_location, $regex);
-        $files = array_merge($files, $additional_files);
-      }
-      ksort($files, SORT_STRING);
-      foreach ($files as $k => $file) {
-        $markers_files_list[$k] = $file->filename;
-      }
+      $files = $this->fileSystem->scanDirectory($theming_folder, $regex);
     }
     catch (NotRegularDirectoryException $e) {
-      // Theming.markers_location folder path.
-      $theming_folder = $security . $rel_path;
-      // Try to generate the theming.markers_location folder,
-      // otherwise logs a warning.
-      if (!$this->fileSystem->mkdir($theming_folder)) {
+      $files = [];
+      // Another request may have created the directory since the failed scan.
+      // prepareDirectory() handles that race and creates missing parents.
+      if (!$this->fileSystem->prepareDirectory($theming_folder, FileSystemInterface::CREATE_DIRECTORY)) {
         $this->logger->warning($this->t("The '@folder' folder couldn't be created", [
           '@folder' => $theming_folder,
         ]));
       }
+    }
+
+    $additional_markers_location = $this->geofieldMapSettings->get('theming.additional_markers_location');
+    if (!empty($additional_markers_location)) {
+      try {
+        $additional_files = $this->fileSystem->scanDirectory($additional_markers_location, $regex);
+        $files = array_merge($files, $additional_files);
+      }
+      catch (NotRegularDirectoryException $e) {
+        $this->logger->warning($this->t("The '@folder' folder couldn't be scanned", [
+          '@folder' => $additional_markers_location,
+        ]));
+      }
+    }
+    ksort($files, SORT_STRING);
+    foreach ($files as $k => $file) {
+      $markers_files_list[$k] = $file->filename;
     }
 
     return $markers_files_list;
@@ -541,7 +549,7 @@ class MarkerIconService {
         try {
           $this->setDefaultIconStyle();
         }
-        catch (ParseException $e) {
+        catch (InvalidDataTypeException $e) {
         }
       }
 

@@ -436,8 +436,10 @@
           // If the map.infowindow is defined, add an event listener for the
           // Ajax Infowindow Popup.
           google.maps.event.addListener(map.infowindow, 'domready', function () {
-            let element = document.createElement('div');
-            element.innerHTML = map.infowindow.getContent().trim();
+            // Parse the content in an inert document (no scripts or inline
+            // event handlers are executed), just to look for Ajax Popups.
+            let content_string = String(map.infowindow.getContent() || '').trim();
+            let element = new DOMParser().parseFromString(content_string, 'text/html').body;
             let content = $('[data-geofield-google-map-ajax-popup]', element);
             if (content.length) {
               let url = content.data('geofield-google-map-ajax-popup');

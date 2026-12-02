@@ -27,6 +27,6 @@ function menu_breadcrumb_update_8101() {
 
     // Remove the previous key.
     $config->clear('home_as_site_name');
-    $config->save(TRUE);
+    $config->save();
   }
 }

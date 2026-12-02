@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 /**
  * This is a PHP library that handles calling reCAPTCHA.
  *
@@ -47,7 +49,7 @@ class ReCaptcha
      *
      * @var string
      */
-    public const VERSION = 'php_1.5.2';
+    public const VERSION = 'php_2.2.0';
 
     /**
      * URL for reCAPTCHA siteverify API.
@@ -55,6 +57,13 @@ class ReCaptcha
      * @var string
      */
     public const SITE_VERIFY_URL = 'https://www.google.com/recaptcha/api/siteverify';
+
+    /**
+     * Alternative global URL for reCAPTCHA siteverify API when www.google.com is not accessible.
+     *
+     * @var string
+     */
+    public const SITE_VERIFY_URL_ALTERNATIVE = 'https://www.recaptcha.net/recaptcha/api/siteverify';
 
     /**
      * User response token parameter name.
@@ -135,45 +144,37 @@ class ReCaptcha
 
     /**
      * Shared secret for the site.
-     *
-     * @var string
      */
-    private $secret;
+    private string $secret;
 
     /**
-     * Method used to communicate with service. Defaults to POST request.
-     *
-     * @var RequestMethod
+     * Method used to communicate with service. Defaults to CurlPost when cURL is available, otherwise Post.
      */
-    private $requestMethod;
+    private RequestMethod $requestMethod;
 
-    private $hostname;
-    private $apkPackageName;
-    private $action;
-    private $threshold;
-    private $timeoutSeconds;
+    private ?string $hostname = null;
+    private ?string $apkPackageName = null;
+    private ?string $action = null;
+    private ?float $threshold = null;
+    private ?int $timeoutSeconds = null;
 
     /**
      * Create a configured instance to use the reCAPTCHA service.
      *
-     * @param string        $secret        the shared key between your site and reCAPTCHA
-     * @param RequestMethod $requestMethod method used to send the request. Defaults to POST.
+     * @param string             $secret        the shared key between your site and reCAPTCHA
+     * @param null|RequestMethod $requestMethod method used to send the request. Defaults to CurlPost (or Post if cURL is unavailable).
      *
      * @throws \RuntimeException if $secret is invalid
      */
-    public function __construct($secret, ?RequestMethod $requestMethod = null)
+    public function __construct(#[\SensitiveParameter] string $secret, ?RequestMethod $requestMethod = null)
     {
-        if (empty($secret)) {
+        if ('' === $secret) {
             throw new \RuntimeException('No secret provided');
-        }
-
-        if (!is_string($secret)) {
-            throw new \RuntimeException('The provided secret must be a string');
         }
 
         $this->secret = $secret;
 
-        if (!is_null($requestMethod)) {
+        if (null !== $requestMethod) {
             $this->requestMethod = $requestMethod;
         } elseif (function_exists('curl_version')) {
             $this->requestMethod = new RequestMethod\CurlPost();
@@ -186,15 +187,15 @@ class ReCaptcha
      * Calls the reCAPTCHA siteverify API to verify whether the user passes
      * CAPTCHA test and additionally runs any specified additional checks.
      *
-     * @param string $response the user response token provided by reCAPTCHA, verifying the user on your site
-     * @param string $remoteIp the end user's IP address
+     * @param string      $response the user response token provided by reCAPTCHA, verifying the user on your site
+     * @param null|string $remoteIp the end user's IP address
      *
      * @return Response response from the service
      */
-    public function verify($response, $remoteIp = null)
+    public function verify(string $response, ?string $remoteIp = null): Response
     {
         // Discard empty solution submissions
-        if (empty($response)) {
+        if ('' === $response) {
             return new Response(false, [self::E_MISSING_INPUT_RESPONSE]);
         }
 
@@ -203,31 +204,32 @@ class ReCaptcha
         $initialResponse = Response::fromJson($rawResponse);
         $validationErrors = [];
 
-        if (isset($this->hostname) && 0 !== strcasecmp($this->hostname, $initialResponse->getHostname())) {
+        if (null !== $this->hostname && 0 !== strcasecmp($this->hostname, $initialResponse->getHostname())) {
             $validationErrors[] = self::E_HOSTNAME_MISMATCH;
         }
 
-        if (isset($this->apkPackageName) && 0 !== strcasecmp($this->apkPackageName, $initialResponse->getApkPackageName())) {
+        if (null !== $this->apkPackageName && 0 !== strcasecmp($this->apkPackageName, $initialResponse->getApkPackageName())) {
             $validationErrors[] = self::E_APK_PACKAGE_NAME_MISMATCH;
         }
 
-        if (isset($this->action) && 0 !== strcasecmp($this->action, $initialResponse->getAction())) {
+        if (null !== $this->action && 0 !== strcasecmp($this->action, $initialResponse->getAction())) {
             $validationErrors[] = self::E_ACTION_MISMATCH;
         }
 
-        if (isset($this->threshold) && $this->threshold > $initialResponse->getScore()) {
+        $score = $initialResponse->getScore();
+        if (null !== $this->threshold && (is_nan($this->threshold) || null === $score || $this->threshold > $score)) {
             $validationErrors[] = self::E_SCORE_THRESHOLD_NOT_MET;
         }
 
-        if (isset($this->timeoutSeconds)) {
+        if (null !== $this->timeoutSeconds) {
             $challengeTs = strtotime($initialResponse->getChallengeTs());
 
-            if ($challengeTs > 0 && time() - $challengeTs > $this->timeoutSeconds) {
+            if (false === $challengeTs || $challengeTs <= 0 || $this->timeoutSeconds < 0 || time() - $challengeTs > $this->timeoutSeconds) {
                 $validationErrors[] = self::E_CHALLENGE_TIMEOUT;
             }
         }
 
-        if (empty($validationErrors)) {
+        if ([] === $validationErrors) {
             return $initialResponse;
         }
 
@@ -250,11 +252,25 @@ class ReCaptcha
      *
      * @return ReCaptcha Current instance for fluent interface
      */
-    public function setExpectedHostname($hostname)
+    public function setExpectedHostname(string $hostname): self
     {
         $this->hostname = $hostname;
 
         return $this;
+    }
+
+    /**
+     * Return a new instance with the expected hostname configured without mutating the current instance.
+     *
+     * @param string $hostname Expected hostname
+     *
+     * @return ReCaptcha Cloned instance with the expected hostname set
+     */
+    public function withExpectedHostname(string $hostname): self
+    {
+        $clone = clone $this;
+
+        return $clone->setExpectedHostname($hostname);
     }
 
     /**
@@ -264,11 +280,25 @@ class ReCaptcha
      *
      * @return ReCaptcha Current instance for fluent interface
      */
-    public function setExpectedApkPackageName($apkPackageName)
+    public function setExpectedApkPackageName(string $apkPackageName): self
     {
         $this->apkPackageName = $apkPackageName;
 
         return $this;
+    }
+
+    /**
+     * Return a new instance with the expected APK package name configured without mutating the current instance.
+     *
+     * @param string $apkPackageName Expected APK package name
+     *
+     * @return ReCaptcha Cloned instance with the expected APK package name set
+     */
+    public function withExpectedApkPackageName(string $apkPackageName): self
+    {
+        $clone = clone $this;
+
+        return $clone->setExpectedApkPackageName($apkPackageName);
     }
 
     /**
@@ -279,11 +309,25 @@ class ReCaptcha
      *
      * @return ReCaptcha Current instance for fluent interface
      */
-    public function setExpectedAction($action)
+    public function setExpectedAction(string $action): self
     {
         $this->action = $action;
 
         return $this;
+    }
+
+    /**
+     * Return a new instance with the expected action configured without mutating the current instance.
+     *
+     * @param string $action Expected action
+     *
+     * @return ReCaptcha Cloned instance with the expected action set
+     */
+    public function withExpectedAction(string $action): self
+    {
+        $clone = clone $this;
+
+        return $clone->setExpectedAction($action);
     }
 
     /**
@@ -294,11 +338,25 @@ class ReCaptcha
      *
      * @return ReCaptcha Current instance for fluent interface
      */
-    public function setScoreThreshold($threshold)
+    public function setScoreThreshold(float $threshold): self
     {
-        $this->threshold = floatval($threshold);
+        $this->threshold = $threshold;
 
         return $this;
+    }
+
+    /**
+     * Return a new instance with the score threshold configured without mutating the current instance.
+     *
+     * @param float $threshold Expected threshold
+     *
+     * @return ReCaptcha Cloned instance with the score threshold set
+     */
+    public function withScoreThreshold(float $threshold): self
+    {
+        $clone = clone $this;
+
+        return $clone->setScoreThreshold($threshold);
     }
 
     /**
@@ -308,10 +366,24 @@ class ReCaptcha
      *
      * @return ReCaptcha Current instance for fluent interface
      */
-    public function setChallengeTimeout($timeoutSeconds)
+    public function setChallengeTimeout(int $timeoutSeconds): self
     {
         $this->timeoutSeconds = $timeoutSeconds;
 
         return $this;
+    }
+
+    /**
+     * Return a new instance with the challenge timeout configured without mutating the current instance.
+     *
+     * @param int $timeoutSeconds Maximum time (seconds) elapsed since the challenge timestamp
+     *
+     * @return ReCaptcha Cloned instance with the challenge timeout set
+     */
+    public function withChallengeTimeout(int $timeoutSeconds): self
+    {
+        $clone = clone $this;
+
+        return $clone->setChallengeTimeout($timeoutSeconds);
     }
 }

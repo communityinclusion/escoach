@@ -120,7 +120,7 @@
                     zoom: parseInt(zoom)}
                   );
                   if (geocoder_settings.infowindow) {
-                    map.infowindow.setContent('<div class="geofield-map-geocoder-popup">' + ui.item.value + '</div>');
+                    map.infowindow.setContent('<div class="geofield-map-geocoder-popup">' + Drupal.checkPlain(ui.item.value) + '</div>');
                     map.infowindow.setPosition(position);
                     setTimeout(function () {
                       map.infowindow.open(map);

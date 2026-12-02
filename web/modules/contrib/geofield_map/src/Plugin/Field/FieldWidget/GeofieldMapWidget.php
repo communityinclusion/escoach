@@ -6,6 +6,7 @@ use Drupal\geofield\Plugin\GeofieldBackendManager;
 use Drupal\geofield_map\GeofieldMapFieldTrait;
 use Drupal\geofield_map\GeofieldMapFormElementsValidationTrait;
 use Drupal\Core\Url;
+use Drupal\Core\Field\FieldItemInterface;
 use Drupal\Core\Field\FieldItemListInterface;
 use Drupal\Core\Field\FieldDefinitionInterface;
 use Drupal\geofield\Plugin\Field\FieldWidget\GeofieldLatLonWidget;
@@ -783,16 +784,10 @@ class GeofieldMapWidget extends GeofieldLatLonWidget implements ContainerFactory
     $geofield_item = $items->getValue()[$delta];
     if (empty($geofield_item) || $geofield_item['geo_type'] == 'Point') {
 
+      // The geofield_map.google_maps service already resolves the key module
+      // reference, if any, into the actual Google Maps API key.
       $gmap_api_key = $this->getGmapApiKey();
-      // If api key is the id of a key stored in the key module, load that.
-      if ($this->moduleHandler->moduleExists('key')) {
-        $keyRepository = \Drupal::service('key.repository');
-        $key = $keyRepository->getKey($gmap_api_key);
-        if ($key) {
-          $gmap_api_key = $key->getKeyValue();
-        };
-      }
-      
+
       $latlon_value = [];
 
       foreach ($this->components as $component) {
@@ -827,12 +822,13 @@ class GeofieldMapWidget extends GeofieldLatLonWidget implements ContainerFactory
     }
     else {
       $widget_label = $this->getPluginDefinition()['label']->render();
+      $item = $items->get($delta);
       $element += [
         '#prefix' => '<div class="geofield-map-warning">' . $this->t('The "@widget_label" widget cannot be applied because it doesn\'t support Geometries (Polylines, Polygons, etc.) at the moment.', [
           '@widget_label' => $widget_label,
         ]) . '</div>',
         '#type' => 'textarea',
-        '#default_value' => $items[$delta]->value ?: NULL,
+        '#default_value' => $item instanceof FieldItemInterface ? ($item->get('value')->getValue() ?: NULL) : NULL,
       ];
     }
 

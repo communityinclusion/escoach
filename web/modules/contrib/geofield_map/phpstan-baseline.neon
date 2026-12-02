@@ -259,12 +259,6 @@ parameters:
 			path: src/Plugin/Field/FieldFormatter/GeofieldGoogleMapFormatter.php
 
 		-
-			rawMessage: 'Call to an undefined method Drupal\Core\Entity\EntityDisplayRepositoryInterface::renderInIsolation().'
-			identifier: method.notFound
-			count: 2
-			path: src/Plugin/Field/FieldFormatter/GeofieldGoogleMapFormatter.php
-
-		-
 			rawMessage: 'Call to an undefined method Drupal\Core\TypedData\TranslatableInterface::bundle().'
 			identifier: method.notFound
 			count: 1
@@ -329,12 +323,6 @@ parameters:
 			identifier: empty.variable
 			count: 1
 			path: src/Plugin/Field/FieldFormatter/GeofieldGoogleMapFormatter.php
-
-		-
-			rawMessage: Access to an undefined property Drupal\Core\TypedData\TypedDataInterface::$value.
-			identifier: property.notFound
-			count: 1
-			path: src/Plugin/Field/FieldWidget/GeofieldMapWidget.php
 
 		-
 			rawMessage: Access to an undefined property Drupal\geofield\Plugin\Field\FieldType\GeofieldItem::$value.
@@ -484,12 +472,6 @@ parameters:
 			rawMessage: 'Call to an undefined method Drupal\Core\Entity\EntityDisplayRepositoryInterface::executeInRenderContext().'
 			identifier: method.notFound
 			count: 1
-			path: src/Plugin/views/style/GeofieldGoogleMapViewStyle.php
-
-		-
-			rawMessage: 'Call to an undefined method Drupal\Core\Entity\EntityDisplayRepositoryInterface::renderInIsolation().'
-			identifier: method.notFound
-			count: 2
 			path: src/Plugin/views/style/GeofieldGoogleMapViewStyle.php
 
 		-

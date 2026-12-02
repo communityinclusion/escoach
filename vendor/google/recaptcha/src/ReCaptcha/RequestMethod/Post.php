@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 /**
  * This is a PHP library that handles calling reCAPTCHA.
  *
@@ -48,19 +50,24 @@ class Post implements RequestMethod
 {
     /**
      * URL for reCAPTCHA siteverify API.
-     *
-     * @var string
      */
-    private $siteVerifyUrl;
+    private string $siteVerifyUrl;
+
+    /**
+     * Timeout (in seconds) for the HTTP stream context.
+     */
+    private int $timeout;
 
     /**
      * Only needed if you want to override the defaults.
      *
-     * @param string $siteVerifyUrl URL for reCAPTCHA siteverify API
+     * @param null|string $siteVerifyUrl URL for reCAPTCHA siteverify API
+     * @param int         $timeout       timeout in seconds for the request (defaults to 60)
      */
-    public function __construct($siteVerifyUrl = null)
+    public function __construct(?string $siteVerifyUrl = null, int $timeout = 60)
     {
-        $this->siteVerifyUrl = (is_null($siteVerifyUrl)) ? ReCaptcha::SITE_VERIFY_URL : $siteVerifyUrl;
+        $this->siteVerifyUrl = $siteVerifyUrl ?? ReCaptcha::SITE_VERIFY_URL;
+        $this->timeout = $timeout;
     }
 
     /**
@@ -70,8 +77,12 @@ class Post implements RequestMethod
      *
      * @return string Body of the reCAPTCHA response
      */
-    public function submit(RequestParameters $params)
+    public function submit(RequestParameters $params): string
     {
+        if ($this->timeout < 0) {
+            return '{"success": false, "error-codes": ["'.ReCaptcha::E_CONNECTION_FAILED.'"]}';
+        }
+
         $options = [
             'ssl' => [
                 'verify_peer' => true,
@@ -81,16 +92,31 @@ class Post implements RequestMethod
                 'header' => "Content-type: application/x-www-form-urlencoded\r\n",
                 'method' => 'POST',
                 'content' => $params->toQueryString(),
-                'timeout' => 60,
+                'timeout' => $this->timeout,
+                'ignore_errors' => true,
             ],
         ];
         $context = stream_context_create($options);
         $response = file_get_contents($this->siteVerifyUrl, false, $context);
 
-        if (false !== $response) {
-            return $response;
+        if (!is_string($response)) {
+            return '{"success": false, "error-codes": ["'.ReCaptcha::E_CONNECTION_FAILED.'"]}';
         }
 
-        return '{"success": false, "error-codes": ["'.ReCaptcha::E_CONNECTION_FAILED.'"]}';
+        $headers = http_get_last_response_headers();
+        $statusLine = null;
+        if (is_array($headers)) {
+            foreach ($headers as $header) {
+                if (str_starts_with($header, 'HTTP/')) {
+                    $statusLine = $header;
+                }
+            }
+        }
+
+        if (null !== $statusLine && 1 !== preg_match('#^HTTP/\d+\.\d+\s+200\b#', $statusLine)) {
+            return '{"success": false, "error-codes": ["'.ReCaptcha::E_BAD_RESPONSE.'"]}';
+        }
+
+        return $response;
     }
 }

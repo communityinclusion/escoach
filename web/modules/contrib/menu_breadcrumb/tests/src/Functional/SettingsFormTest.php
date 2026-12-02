@@ -2,6 +2,8 @@
 
 namespace Drupal\Tests\menu_breadcrumb\Functional;
 
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use Drupal\Core\Url;
 use Drupal\Tests\BrowserTestBase;
 use Drupal\Tests\RandomGeneratorTrait;
@@ -12,6 +14,8 @@ use Drupal\Tests\user\Traits\UserCreationTrait;
  *
  * @group menu_breadcrumb
  */
+#[Group('menu_breadcrumb')]
+#[RunTestsInSeparateProcesses]
 class SettingsFormTest extends BrowserTestBase {
 
   use UserCreationTrait;

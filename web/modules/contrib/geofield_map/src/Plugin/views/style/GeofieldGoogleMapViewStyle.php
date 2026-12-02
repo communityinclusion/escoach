@@ -4,6 +4,7 @@ namespace Drupal\geofield_map\Plugin\views\style;
 
 use Drupal\Component\Utility\NestedArray;
 use Drupal\Core\Field\FieldTypePluginManagerInterface;
+use Drupal\Core\Cache\CacheableMetadata;
 use Drupal\Core\Logger\LoggerChannelTrait;
 use Drupal\Core\Render\BubbleableMetadata;
 use Drupal\Core\Render\RenderContext;
@@ -160,7 +161,7 @@ class GeofieldGoogleMapViewStyle extends DefaultStyle implements ContainerFactor
   /**
    * The Renderer service property.
    *
-   * @var \Drupal\Core\Entity\EntityDisplayRepositoryInterface
+   * @var \Drupal\Core\Render\RendererInterface
    */
   protected $renderer;
 
@@ -847,6 +848,8 @@ class GeofieldGoogleMapViewStyle extends DefaultStyle implements ContainerFactor
 
     // Collect bubbleable metadata when doing early rendering.
     $build_for_bubbleable_metadata = [];
+    // Collects the cacheability of the sanitized infowindow raw values.
+    $infowindow_cacheability = new CacheableMetadata();
 
     // Performs some preprocess on the maps settings before sending to js.
     $this->preProcessMapSettings($this->options);
@@ -996,7 +999,9 @@ class GeofieldGoogleMapViewStyle extends DefaultStyle implements ContainerFactor
                             $description[] = $this->rendered_fields[$id][$description_field];
                             break;
                           }
-                          $description[] = $value['value'] ?? NULL;
+                          // Never expose the raw stored value: process it
+                          // through its text format, if any, or escape it.
+                          $description[] = isset($value['value']) ? $this->sanitizeInfowindowValue($value, $this->renderer, $langcode, $infowindow_cacheability) : NULL;
                         }
                       }
                       // Else get the views field value.
@@ -1019,6 +1024,9 @@ class GeofieldGoogleMapViewStyle extends DefaultStyle implements ContainerFactor
                 }
 
                 // Define a Tooltip for the Feature.
+                // The tooltip is set with google.maps.Marker::setTitle(),
+                // that renders it as plain text (title attribute) and not as
+                // HTML: so here entities are decoded to avoid double encoding.
                 $tooltip_field = $this->options['map_marker_and_infowindow']['tooltip_field'] ?? NULL;
                 $tooltip = !empty($tooltip_field) && isset($this->rendered_fields[$id][$tooltip_field])
                 ? trim(html_entity_decode(strip_tags((string) $this->rendered_fields[$id][$tooltip_field]), ENT_QUOTES)) : NULL;
@@ -1103,6 +1111,7 @@ class GeofieldGoogleMapViewStyle extends DefaultStyle implements ContainerFactor
       }
       BubbleableMetadata::createFromRenderArray($element)
         ->merge(BubbleableMetadata::createFromRenderArray($build_for_bubbleable_metadata))
+        ->merge(BubbleableMetadata::createFromObject($infowindow_cacheability))
         ->applyTo($element);
     }
     return $element;

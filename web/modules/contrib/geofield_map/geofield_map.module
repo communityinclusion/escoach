@@ -10,7 +10,6 @@ use Drupal\Core\Link;
 use Drupal\Core\Url;
 use Drupal\Core\Render\Element;
 use Drupal\Core\StringTranslation\ByteSizeMarkup;
-use Drupal\file\FileInterface;
 use Drupal\image\Entity\ImageStyle;
 
 /**

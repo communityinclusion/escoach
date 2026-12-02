@@ -6,6 +6,7 @@ use Drupal\geofield_map\GeofieldMapFieldTrait;
 use Drupal\geofield_map\GeofieldMapFormElementsValidationTrait;
 use Drupal\Component\Utility\Html;
 use Drupal\Core\Url;
+use Drupal\Core\Render\BubbleableMetadata;
 use Drupal\Core\Field\FieldItemListInterface;
 use Drupal\Core\Field\FormatterBase;
 use Drupal\Core\Form\FormStateInterface;
@@ -108,7 +109,7 @@ class GeofieldGoogleMapFormatter extends FormatterBase implements ContainerFacto
   /**
    * The Renderer service property.
    *
-   * @var \Drupal\Core\Entity\EntityDisplayRepositoryInterface
+   * @var \Drupal\Core\Render\RendererInterface
    */
   protected $renderer;
 
@@ -738,6 +739,10 @@ class GeofieldGoogleMapFormatter extends FormatterBase implements ContainerFacto
     ];
 
     $description = [];
+    // Collects the cacheability metadata and attachments of the Token
+    // replacements and of the infowindow contents, as they get lost when the
+    // content is converted to a string.
+    $bubbleable_metadata = new BubbleableMetadata();
     $description_field = $map_settings['map_marker_and_infowindow']['infowindow_field'] ?? NULL;
     /** @var \Drupal\Core\Field\FieldItemList $description_field_entity */
     $description_field_entity = $entity->$description_field;
@@ -750,12 +755,16 @@ class GeofieldGoogleMapFormatter extends FormatterBase implements ContainerFacto
     // Normal rendering via fields.
     elseif (isset($description_field)) {
       if ($map_settings['map_marker_and_infowindow']['infowindow_field'] === 'title') {
-        $description[] = $entity->label();
+        // The entity label is plain text: it must be escaped, as the
+        // infowindow content is injected as HTML client side.
+        $description[] = Html::escape((string) $entity->label());
       }
       elseif (isset($entity->$description_field)) {
         $description_field_cardinality = $description_field_entity->getFieldDefinition()->getFieldStorageDefinition()->getCardinality();
         foreach ($description_field_entity->getValue() as $value) {
-          $description[] = $value['value'] ?? '';
+          // Never expose the raw stored value: process it through its text
+          // format, if any, or escape it as plain text otherwise.
+          $description[] = $this->sanitizeInfowindowValue($value, $this->renderer, $langcode, $bubbleable_metadata);
           if ($description_field_cardinality == 1 || !$map_settings['map_marker_and_infowindow']['multivalue_split']) {
             break;
           }
@@ -764,6 +773,9 @@ class GeofieldGoogleMapFormatter extends FormatterBase implements ContainerFacto
     }
 
     // Define a Tooltip for the Feature.
+    // The tooltip is set with google.maps.Marker::setTitle(), that renders it
+    // as plain text (title attribute) and not as HTML, so it must not be
+    // escaped here (or it would be double encoded).
     $tooltip = isset($map_settings['map_marker_and_infowindow']['tooltip_field']) && $map_settings['map_marker_and_infowindow']['tooltip_field'] == 'title' ? $entity->label() : '';
 
     $features = [];
@@ -778,7 +790,7 @@ class GeofieldGoogleMapFormatter extends FormatterBase implements ContainerFacto
       $feature['weight'] = !empty($map_settings['weight']) ? intval(str_replace(["
         \n",
         "\r",
-      ], "", $this->token->replace($map_settings['weight'], $tokens))) : $delta;
+      ], "", $this->token->replace($map_settings['weight'], $tokens, [], $bubbleable_metadata))) : $delta;
 
       // Add Custom Icon, if set.
       if (isset($map_settings['map_marker_and_infowindow']['icon_image_mode'])
@@ -804,7 +816,7 @@ class GeofieldGoogleMapFormatter extends FormatterBase implements ContainerFacto
       elseif (isset($map_settings['map_marker_and_infowindow']['icon_image_mode'])
         && $map_settings['map_marker_and_infowindow']['icon_image_mode'] === 'icon_image_path') {
         if (isset($feature['geometry']) && $feature['geometry']->type === 'Point') {
-          $feature['properties']['icon'] = !empty($map_settings['map_marker_and_infowindow']['icon_image_path']) ? $this->token->replace($map_settings['map_marker_and_infowindow']['icon_image_path'], $tokens) : '';
+          $feature['properties']['icon'] = !empty($map_settings['map_marker_and_infowindow']['icon_image_path']) ? $this->token->replace($map_settings['map_marker_and_infowindow']['icon_image_path'], $tokens, [], $bubbleable_metadata) : '';
           // Flag the data with theming, for later rendering logic.
           $feature['properties']['theming'] = TRUE;
         }
@@ -816,7 +828,7 @@ class GeofieldGoogleMapFormatter extends FormatterBase implements ContainerFacto
         $feature['properties']['path_options'] = !empty($map_settings['map_geometries_options']) ? str_replace([
           "\n",
           "\r",
-        ], "", $this->token->replace($map_settings['map_geometries_options'], $tokens)) : '';
+        ], "", $this->token->replace($map_settings['map_geometries_options'], $tokens, [], $bubbleable_metadata)) : '';
       }
 
       // Allow modules to adjust the feature/marker.
@@ -852,6 +864,10 @@ class GeofieldGoogleMapFormatter extends FormatterBase implements ContainerFacto
     $this->moduleHandler->alter('geofield_map_googlemap_formatter', $js_settings, $items);
 
     $element = [geofield_map_googlemap_render($js_settings)];
+    // Merge (not overwrite) the collected metadata with the element one.
+    BubbleableMetadata::createFromRenderArray($element)
+      ->merge($bubbleable_metadata)
+      ->applyTo($element);
 
     // Part of infinite loop stopping strategy.
     $view_in_progress = FALSE;

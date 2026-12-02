@@ -71,14 +71,14 @@ class GeofieldMapSettingsForm extends ConfigFormBase {
 
     if ($this->moduleHandler->moduleExists('key')) {
       $form['gmap_api_key']['#type'] = 'key_select';
-      $form['gmap_api_key']['#description'] = '<br>' .$gmap_api_key_description;
+      $form['gmap_api_key']['#description'] = '<br>' . $gmap_api_key_description;
     }
     else {
       $form['gmap_api_key']['#description'] = $gmap_api_key_description . '<br>' . $this->t('Note: <b>The @key_module is supported</b>. When installed you can store the Gmap Api Key into it and use the corresponding key id here.', [
         '@key_module' => $this->link->generate($this->t('Key module'), Url::fromUri('https://www.drupal.org/project/key', [
-        'absolute' => TRUE,
-        'attributes' => ['target' => 'blank'],
-      ]))
+          'absolute' => TRUE,
+          'attributes' => ['target' => 'blank'],
+        ])),
       ]);
     }
 

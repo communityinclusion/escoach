@@ -2,6 +2,8 @@
 
 namespace Drupal\Tests\menu_breadcrumb\Functional;
 
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use Drupal\field\Entity\FieldConfig;
 use Drupal\field\Entity\FieldStorageConfig;
 
@@ -12,6 +14,8 @@ use Drupal\field\Entity\FieldStorageConfig;
  *
  * @group menu_breadcrumb
  */
+#[Group('menu_breadcrumb')]
+#[RunTestsInSeparateProcesses]
 class MenuBreadcrumbTaxonomyAttachedTest extends MenuBreadcrumbFunctionalTestBase {
 
   /**
@@ -62,7 +66,7 @@ class MenuBreadcrumbTaxonomyAttachedTest extends MenuBreadcrumbFunctionalTestBas
     $this->config('menu_breadcrumb.settings')->set('menu_breadcrumb_menus', $menu_settings);
     $this->config('menu_breadcrumb.settings')->save();
     // Create term/node content tree with menu items.
-    $level0Term = $this->termStorage->create([
+    $level0Term = $this->termStorage()->create([
       'name' => 'Level 0 Term 0',
       'vid' => $this->vocabularyId,
     ]);
@@ -71,7 +75,7 @@ class MenuBreadcrumbTaxonomyAttachedTest extends MenuBreadcrumbFunctionalTestBas
       'title' => $level0Term->get('name')->value,
       'uri' => 'internal:/taxonomy/term/' . $level0Term->id(),
     ]);
-    $level1TermA = $this->termStorage->create([
+    $level1TermA = $this->termStorage()->create([
       'name' => 'Level 1 Term A',
       'vid' => $this->vocabularyId,
       'parent' => $level0Term->id(),
@@ -82,7 +86,7 @@ class MenuBreadcrumbTaxonomyAttachedTest extends MenuBreadcrumbFunctionalTestBas
       'uri' => 'internal:/taxonomy/term/' . $level1TermA->id(),
       'parent' => $level0MenuLink->getPluginId(),
     ]);
-    $level2TermB = $this->termStorage->create([
+    $level2TermB = $this->termStorage()->create([
       'name' => 'Level 2 Term B',
       'vid' => $this->vocabularyId,
       'parent' => $level0Term->id(),
@@ -93,7 +97,7 @@ class MenuBreadcrumbTaxonomyAttachedTest extends MenuBreadcrumbFunctionalTestBas
       'uri' => 'internal:/taxonomy/term/' . $level2TermB->id(),
       'parent' => $level0MenuLink->getPluginId(),
     ]);
-    $level2TermC = $this->termStorage->create([
+    $level2TermC = $this->termStorage()->create([
       'name' => 'Level 2 Term C',
       'vid' => $this->vocabularyId,
       'parent' => $level1TermA->id(),
@@ -107,7 +111,7 @@ class MenuBreadcrumbTaxonomyAttachedTest extends MenuBreadcrumbFunctionalTestBas
 
     // No menu link for this node, it has a relation to the parent term.
     /** @var \Drupal\node\NodeInterface $level3Node */
-    $level3Node = $this->nodeStorage->create([
+    $level3Node = $this->nodeStorage()->create([
       'title' => 'Level 3 Node 1',
       'type' => $this->contentTypeId,
       $this->fieldId => $level2TermC->id(),

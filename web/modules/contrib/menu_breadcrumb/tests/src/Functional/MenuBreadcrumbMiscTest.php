@@ -2,6 +2,8 @@
 
 namespace Drupal\Tests\menu_breadcrumb\Functional;
 
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use Drupal\Tests\node\Traits\ContentTypeCreationTrait;
 use Drupal\Tests\system\Functional\Menu\AssertBreadcrumbTrait;
 
@@ -12,6 +14,8 @@ use Drupal\Tests\system\Functional\Menu\AssertBreadcrumbTrait;
  *
  * @group menu_breadcrumb
  */
+#[Group('menu_breadcrumb')]
+#[RunTestsInSeparateProcesses]
 class MenuBreadcrumbMiscTest extends MenuBreadcrumbFunctionalTestBase {
 
   use AssertBreadcrumbTrait;
@@ -35,7 +39,7 @@ class MenuBreadcrumbMiscTest extends MenuBreadcrumbFunctionalTestBase {
    * Test behavior of setting to link current page.
    */
   public function testCurrentPageAsLink() {
-    $level0Term = $this->termStorage->create([
+    $level0Term = $this->termStorage()->create([
       'name' => 'Level 0 Term 0',
       'vid' => $this->vocabularyId,
     ]);
@@ -44,7 +48,7 @@ class MenuBreadcrumbMiscTest extends MenuBreadcrumbFunctionalTestBase {
       'title' => $level0Term->get('name')->value,
       'uri' => 'internal:/taxonomy/term/' . $level0Term->id(),
     ]);
-    $level1TermA = $this->termStorage->create([
+    $level1TermA = $this->termStorage()->create([
       'name' => 'Level 1 Term A',
       'vid' => $this->vocabularyId,
       'parent' => $level0Term->id(),
@@ -56,7 +60,7 @@ class MenuBreadcrumbMiscTest extends MenuBreadcrumbFunctionalTestBase {
       'parent' => $level0MenuLink->getPluginId(),
     ]);
     /** @var \Drupal\node\NodeInterface $level3Node */
-    $level2Node = $this->nodeStorage->create([
+    $level2Node = $this->nodeStorage()->create([
       'title' => 'Level 2 Node',
       'type' => $this->contentTypeId,
     ]);

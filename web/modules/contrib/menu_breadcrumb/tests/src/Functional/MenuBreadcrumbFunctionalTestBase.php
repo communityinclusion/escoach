@@ -2,6 +2,8 @@
 
 namespace Drupal\Tests\menu_breadcrumb\Functional;
 
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use Drupal\Tests\BrowserTestBase;
 use Drupal\Tests\node\Traits\ContentTypeCreationTrait;
 use Drupal\Tests\system\Functional\Menu\AssertBreadcrumbTrait;
@@ -15,7 +17,9 @@ use Drupal\taxonomy\Entity\Vocabulary;
  *
  * @group menu_breadcrumb
  */
-class MenuBreadcrumbFunctionalTestBase extends BrowserTestBase {
+#[Group('menu_breadcrumb')]
+#[RunTestsInSeparateProcesses]
+abstract class MenuBreadcrumbFunctionalTestBase extends BrowserTestBase {
 
   use AssertBreadcrumbTrait;
   use ContentTypeCreationTrait;
@@ -54,20 +58,6 @@ class MenuBreadcrumbFunctionalTestBase extends BrowserTestBase {
    * @var string
    */
   protected $menuId = 'main';
-
-  /**
-   * Node storage.
-   *
-   * @var \Drupal\Core\Entity\RevisionableStorageInterface
-   */
-  protected $nodeStorage;
-
-  /**
-   * Term storage.
-   *
-   * @var \Drupal\Core\Entity\RevisionableStorageInterface
-   */
-  protected $termStorage;
 
   /**
    * Field config.
@@ -109,8 +99,6 @@ class MenuBreadcrumbFunctionalTestBase extends BrowserTestBase {
     parent::setUp();
 
     $this->breadcrumbBuilder = $this->container->get('menu_breadcrumb.breadcrumb.default');
-    $this->termStorage = \Drupal::entityTypeManager()->getStorage('taxonomy_term');
-    $this->nodeStorage = \Drupal::entityTypeManager()->getStorage('node');
 
     $this->setupEntityStructure();
     $this->setupConfiguration();
@@ -188,6 +176,26 @@ class MenuBreadcrumbFunctionalTestBase extends BrowserTestBase {
     $menu_link = MenuLinkContent::create($menu_item);
     $menu_link->save();
     return $menu_link;
+  }
+
+  /**
+   * Node storage.
+   *
+   * @return \Drupal\Core\Entity\EntityStorageInterface
+   *   The node storage.
+   */
+  protected function nodeStorage() {
+    return \Drupal::entityTypeManager()->getStorage('node');
+  }
+
+  /**
+   * Taxonomy term storage.
+   *
+   * @return \Drupal\Core\Entity\EntityStorageInterface
+   *   The taxonomy term storage.
+   */
+  protected function termStorage() {
+    return \Drupal::entityTypeManager()->getStorage('taxonomy_term');
   }
 
 }
