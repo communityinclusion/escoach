@@ -68,13 +68,6 @@ trait GeofieldMapFieldTrait {
   protected $customMapStylePlaceholder = '[{"elementType":"geometry","stylers":[{"color":"#1d2c4d"}]},{"elementType":"labels.text.fill","stylers":[{"color":"#8ec3b9"}]},{"elementType":"labels.text.stroke","stylers":[{"color":"#1a3646"}]},{"featureType":"administrative.country","elementType":"geometry.stroke","stylers":[{"color":"#4b6878"}]},{"featureType":"administrative.province","elementType":"geometry.stroke","stylers":[{"color":"#4b6878"}]},{"featureType":"water","elementType":"geometry","stylers":[{"color":"#0e1626"}]},{"featureType":"water","elementType":"labels.text.fill","stylers":[{"color":"#4e6d70"}]},{"featureType":"poi","stylers":[{"visibility":"off"}]}]';
 
   /**
-   * The FieldDefinition.
-   *
-   * @var \Drupal\Core\Field\FieldDefinitionInterface
-   */
-  protected $fieldDefinition;
-
-  /**
    * The geoPhpWrapper service.
    *
    * @var \Drupal\geofield\GeoPHP\GeoPHPInterface
@@ -87,6 +80,82 @@ trait GeofieldMapFieldTrait {
    * @var \Drupal\Core\Utility\LinkGeneratorInterface
    */
   protected $link;
+
+  /**
+   * The Default Settings.
+   *
+   * @var array
+   */
+  protected $defaultSettings;
+
+  /**
+   * The config factory service.
+   *
+   * @var \Drupal\Core\Config\ConfigFactoryInterface
+   */
+  protected $config;
+
+  /**
+   * The Module Handler.
+   *
+   * @var \Drupal\Core\Extension\ModuleHandlerInterface
+   */
+  protected $moduleHandler;
+
+  /**
+   * The Entity Field Manager.
+   *
+   * @var \Drupal\Core\Entity\EntityFieldManagerInterface
+   */
+  protected $entityFieldManager;
+
+  /**
+   * The Entity Display Repository (in the Field Formatter context).
+   *
+   * @var \Drupal\Core\Entity\EntityDisplayRepositoryInterface
+   */
+  protected $entityDisplayRepository;
+
+  /**
+   * The Entity Display Repository (in the Views Style context).
+   *
+   * @var \Drupal\Core\Entity\EntityDisplayRepositoryInterface
+   */
+  protected $entityDisplay;
+
+  /**
+   * The Entity type id (in the Views Style context).
+   *
+   * @var string
+   */
+  protected $entityType;
+
+  /**
+   * The list of the View fields labels (in the Views Style context).
+   *
+   * @var array
+   */
+  protected $viewFields = [];
+
+  /**
+   * The geofield_map.google_maps service.
+   *
+   * @var \Drupal\geofield_map\Services\GoogleMapsService
+   */
+  protected $googleMapsService;
+
+  /**
+   * Gets the Empty Map Options of the class using this trait, if any.
+   *
+   * The options differ between the Field Formatter and the Views Style, so
+   * they are defined by each class, as the $emptyMapOptions property.
+   *
+   * @return array
+   *   The Empty Map Options.
+   */
+  protected function getEmptyMapOptions(): array {
+    return property_exists($this, 'emptyMapOptions') ? $this->emptyMapOptions : [];
+  }
 
   /**
    * Get the GMap Api Key from the geofield_map.google_maps service.
@@ -152,7 +221,7 @@ trait GeofieldMapFieldTrait {
         'icon_image_mode' => 'icon_file',
         'icon_image_path' => '',
         'icon_file_wrapper' => [
-          'icon_file' => '',
+          'icon_file' => [],
         ],
         'infowindow_field' => 'title',
         'view_mode' => 'full',
@@ -346,11 +415,12 @@ trait GeofieldMapFieldTrait {
   protected function getGeoJsonData(mixed $item, string|int|null $entity_id, ?string $description = NULL, ?string $tooltip = NULL, ?array $additional_data = NULL) {
 
     $datum = [];
-    $value = ($item instanceof GeofieldItem) ? $item->value : $item;
+    $value = ($item instanceof GeofieldItem) ? $item->get('value')->getValue() : $item;
 
     try {
       $geometry = $this->geoPhpWrapper->load($value);
-      if ($geometry instanceof \Geometry) {
+      // The geofield.geophp service returns a \Geometry object or NULL.
+      if ($geometry !== NULL) {
         $datum = [
           "type" => "Feature",
           "geometry" => json_decode($geometry->out('json')),
@@ -552,7 +622,7 @@ trait GeofieldMapFieldTrait {
         '#type' => 'select',
         '#title' => $this->t('Behaviour'),
         '#default_value' => $settings['map_empty']['empty_behaviour'],
-        '#options' => $this->emptyMapOptions,
+        '#options' => $this->getEmptyMapOptions(),
       ];
       $elements['map_empty']['empty_message'] = [
         '#type' => 'textfield',
@@ -572,7 +642,7 @@ trait GeofieldMapFieldTrait {
         '#type' => 'select',
         '#title' => $this->t('Behaviour'),
         '#default_value' => $settings['map_empty']['empty_behaviour'],
-        '#options' => $this->emptyMapOptions,
+        '#options' => $this->getEmptyMapOptions(),
       ];
     }
   }
@@ -955,6 +1025,9 @@ trait GeofieldMapFieldTrait {
         'attributes' => ['target' => 'blank'],
       ])),
     ]) : '<br>' . $this->t('SVG Files support enabled.');
+
+    // The Marker Tooltip options, only defined for Field Formatters.
+    $title_options = [];
 
     // In case it is a Field Formatter.
     if (isset($this->fieldDefinition)) {

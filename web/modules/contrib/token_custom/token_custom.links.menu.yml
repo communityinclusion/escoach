@@ -8,7 +8,7 @@ token_custom_add.menus:
   title: 'Add token'
   description: 'Add token'
   parent: token_custom.menus
-  route_name: token_custom.add_page
+  route_name: entity.token_custom.add_page
 token_custom_type.menus:
   title: 'Custom token types'
   description: 'Custom token types'

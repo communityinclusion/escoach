@@ -2,6 +2,8 @@
 
 namespace Drupal\geofield_map_extras\Plugin\Field\FieldFormatter;
 
+use Drupal\Core\Field\Attribute\FieldFormatter;
+use Drupal\Core\StringTranslation\TranslatableMarkup;
 use Drupal\Core\Field\FieldDefinitionInterface;
 use Drupal\Core\Field\FieldItemListInterface;
 use Drupal\Core\Field\FormatterBase;
@@ -15,15 +17,14 @@ use Symfony\Component\DependencyInjection\ContainerInterface;
 
 /**
  * Plugin implementation of the 'geofield_static_google_map' formatter.
- *
- * @FieldFormatter(
- *   id = "geofield_static_google_map",
- *   label = @Translation("Geofield Google Map (static)"),
- *   field_types = {
- *     "geofield"
- *   }
- * )
  */
+#[FieldFormatter(
+  id: 'geofield_static_google_map',
+  label: new TranslatableMarkup('Geofield Google Map (static)'),
+  field_types: [
+    'geofield',
+  ],
+)]
 class GeofieldGoogleStaticMapFormatter extends FormatterBase implements ContainerFactoryPluginInterface {
 
   use GeofieldMapFieldTrait;
@@ -71,6 +72,9 @@ class GeofieldGoogleStaticMapFormatter extends FormatterBase implements Containe
 
   /**
    * {@inheritdoc}
+   *
+   * @return static
+   *   A new instance of the plugin.
    */
   public static function create(ContainerInterface $container, array $configuration, $plugin_id, $plugin_definition) {
     return new static(
@@ -87,6 +91,9 @@ class GeofieldGoogleStaticMapFormatter extends FormatterBase implements Containe
 
   /**
    * {@inheritdoc}
+   *
+   * @return array
+   *   The default settings, keyed by setting name.
    */
   public static function defaultSettings() {
     return [
@@ -115,6 +122,9 @@ class GeofieldGoogleStaticMapFormatter extends FormatterBase implements Containe
 
   /**
    * {@inheritdoc}
+   *
+   * @return array
+   *   The form elements for the settings.
    */
   public function settingsForm(array $form, FormStateInterface $form_state) {
     $elements = [];
@@ -249,6 +259,9 @@ class GeofieldGoogleStaticMapFormatter extends FormatterBase implements Containe
 
   /**
    * {@inheritdoc}
+   *
+   * @return array
+   *   The lines of the settings summary.
    */
   public function settingsSummary() {
     $settings = $this->getSettings();
@@ -288,6 +301,9 @@ class GeofieldGoogleStaticMapFormatter extends FormatterBase implements Containe
 
   /**
    * {@inheritdoc}
+   *
+   * @return array
+   *   A renderable array for the field values, keyed by delta.
    */
   public function viewElements(FieldItemListInterface $items, $langcode) {
     $locations = [];

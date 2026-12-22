@@ -207,6 +207,7 @@ class MenuBasedBreadcrumbBuilder implements BreadcrumbBuilderInterface {
     // @todo Remove null safe operator in Drupal 12.0.0, see
     //   https://www.drupal.org/project/drupal/issues/3459277.
     $cacheable_metadata?->addCacheContexts(['route']);
+    $cacheable_metadata?->addCacheableDependency($this->config);
 
     // This may look heavyweight for applies() but we have to check all ways the
     // current path could be attached to the selected menus before turning over
@@ -243,6 +244,11 @@ class MenuBasedBreadcrumbBuilder implements BreadcrumbBuilderInterface {
       return SortArray::sortByWeightElement($a, $b);
     });
     foreach ($menus as $menu_name => $params) {
+
+      // A change to a checked menu can change whether this builder applies.
+      if (!empty($params['enabled']) || !empty($params['taxattach'])) {
+        $cacheable_metadata?->addCacheTags(['config:system.menu.' . $menu_name]);
+      }
 
       // Look for current path on any enabled menu.
       if (!empty($params['enabled'])) {

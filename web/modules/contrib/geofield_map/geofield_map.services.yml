@@ -16,9 +16,13 @@ services:
 
   geofield_map.google_maps:
     class: Drupal\geofield_map\Services\GoogleMapsService
-    arguments: ['@config.factory', '@language_manager', '@request_stack', '@module_handler', '@?key.repository']
+    arguments: ['@config.factory', '@language_manager', '@request_stack', '@module_handler', '@?key.repository', '@current_user', '@geofield_map.geocoder']
   Drupal\geofield_map\Services\GoogleMapsService: '@geofield_map.google_maps'
 
   geofield_map.geocoder:
     class: Drupal\geofield_map\Services\GeocoderService
   Drupal\geofield_map\Services\GeocoderService: '@geofield_map.geocoder'
+
+  Drupal\geofield_map\Hook\GeofieldMapHooks:
+    class: Drupal\geofield_map\Hook\GeofieldMapHooks
+    autowire: true

@@ -3,7 +3,6 @@
 namespace Drupal\Tests\tamper\Unit\Plugin\Tamper;
 
 use Drupal\Core\Form\FormStateInterface;
-use Drupal\Core\StringTranslation\TranslationInterface;
 use Drupal\Tests\UnitTestCase;
 use Drupal\tamper\SourceDefinitionInterface;
 
@@ -24,7 +23,7 @@ abstract class TamperPluginTestBase extends UnitTestCase {
    */
   protected function setUp(): void {
     $this->plugin = $this->instantiatePlugin();
-    $this->plugin->setStringTranslation($this->createMock(TranslationInterface::class));
+    $this->plugin->setStringTranslation($this->getStringTranslationStub());
 
     parent::setUp();
   }

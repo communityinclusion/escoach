@@ -2,6 +2,8 @@
 
 namespace Drupal\geofield\Plugin\views;
 
+use Drupal\geofield\Services\GeofieldService;
+
 /**
  * Trait class for Geofield Proximity View Handlers.
  */
@@ -29,7 +31,7 @@ trait GeofieldProximityHandlerTrait {
       if ($haversine_options = $source_plugin->getHaversineOptions()) {
         $haversine_options['destination_latitude'] = $this->tableAlias . '.' . $lat_alias;
         $haversine_options['destination_longitude'] = $this->tableAlias . '.' . $lon_alias;
-        $query->addOrderBy(NULL, geofield_haversine($haversine_options), $order, $this->tableAlias . '_' . $this->field);
+        $query->addOrderBy(NULL, \Drupal::service(GeofieldService::class)->haversine($haversine_options), $order, $this->tableAlias . '_' . $this->field);
       }
     }
     catch (\Exception $e) {

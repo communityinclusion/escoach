@@ -2,6 +2,7 @@
 
 namespace Drupal\geofield_map\Element;
 
+use Drupal\Core\Render\Attribute\FormElement;
 use Drupal\Core\Form\FormStateInterface;
 use Drupal\geofield\Element\GeofieldLatLon;
 use Drupal\Core\Url;
@@ -9,9 +10,8 @@ use Drupal\Component\Utility\NestedArray;
 
 /**
  * Provides a Geofield Map form element.
- *
- * @FormElement("geofield_map")
  */
+#[FormElement('geofield_map')]
 class GeofieldMap extends GeofieldLatLon {
 
   /**

@@ -1,0 +1,12 @@
+name: Email Registration Name Test
+type: module
+description: 'Tests the documented username generation hooks.'
+package: Testing
+hidden: true
+dependencies:
+  - email_registration:email_registration
+
+# Information added by Drupal.org packaging script on 2026-12-10
+version: '2.0.0-rc10'
+project: 'email_registration'
+datestamp: 1796872490

@@ -2,6 +2,7 @@
 
 namespace Drupal\geofield_map\Plugin\Block;
 
+use Drupal\Core\Block\Attribute\Block;
 use Drupal\Core\Ajax\AjaxResponse;
 use Drupal\Core\Ajax\ReplaceCommand;
 use Drupal\Core\Block\BlockBase;
@@ -22,13 +23,12 @@ use Symfony\Component\DependencyInjection\ContainerInterface;
 
 /**
  * Provides a custom Geofield Map Legend block.
- *
- * @Block(
- *   id = "geofield_map_legend",
- *   admin_label = @Translation("Geofield Map Legend"),
- *   category = @Translation("Geofield Map")
- * )
  */
+#[Block(
+  id: 'geofield_map_legend',
+  admin_label: new TranslatableMarkup('Geofield Map Legend'),
+  category: new TranslatableMarkup('Geofield Map'),
+)]
 class GeofieldMapLegend extends BlockBase implements ContainerFactoryPluginInterface {
 
   use LoggerChannelTrait;
@@ -183,6 +183,9 @@ class GeofieldMapLegend extends BlockBase implements ContainerFactoryPluginInter
 
   /**
    * {@inheritdoc}
+   *
+   * @return static
+   *   A new instance of the plugin.
    */
   public static function create(ContainerInterface $container, array $configuration, $plugin_id, $plugin_definition) {
     return new static(
@@ -200,6 +203,9 @@ class GeofieldMapLegend extends BlockBase implements ContainerFactoryPluginInter
 
   /**
    * {@inheritdoc}
+   *
+   * @return array
+   *   The default configuration of the block.
    */
   public function defaultConfiguration() {
     return ['label_display' => FALSE];
@@ -207,6 +213,9 @@ class GeofieldMapLegend extends BlockBase implements ContainerFactoryPluginInter
 
   /**
    * {@inheritdoc}
+   *
+   * @return array
+   *   The form elements for the block configuration.
    */
   public function blockForm($form, FormStateInterface $form_state) {
 
@@ -331,6 +340,9 @@ class GeofieldMapLegend extends BlockBase implements ContainerFactoryPluginInter
 
   /**
    * {@inheritdoc}
+   *
+   * @return array
+   *   A render array.
    */
   public function build() {
     $legend = [];

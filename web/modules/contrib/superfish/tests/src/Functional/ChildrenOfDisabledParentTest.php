@@ -4,12 +4,16 @@ namespace Drupal\Tests\superfish\Functional;
 
 use Drupal\menu_link_content\Entity\MenuLinkContent;
 use Drupal\Tests\BrowserTestBase;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * Tests that children of disabled menu links are not rendered.
  *
  * @group superfish
  */
+#[Group('superfish')]
+#[RunTestsInSeparateProcesses]
 class ChildrenOfDisabledParentTest extends BrowserTestBase {
 
   /**

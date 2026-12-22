@@ -4,14 +4,14 @@ declare(strict_types=1);
 
 namespace Drupal\Tests\email_registration\Functional;
 
+use PHPUnit\Framework\Attributes\Group;
 use Drupal\Tests\BrowserTestBase;
 use Drupal\Tests\email_registration\Traits\EmailRegistrationTestTrait;
 
 /**
  * This class provides methods specifically for testing something.
- *
- * @group email_registration
  */
+#[Group('email_registration')]
 abstract class EmailRegistrationFunctionalTestBase extends BrowserTestBase {
   use EmailRegistrationTestTrait;
 

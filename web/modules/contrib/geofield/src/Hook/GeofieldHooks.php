@@ -2,6 +2,7 @@
 
 namespace Drupal\geofield\Hook;
 
+use Drupal\Core\Field\FieldTypeCategoryManagerInterface;
 use Drupal\Core\Hook\Attribute\Hook;
 
 /**
@@ -27,6 +28,14 @@ class GeofieldHooks {
         ],
       ],
     ];
+  }
+
+  /**
+   * Implements hook_field_type_category_info_alter().
+   */
+  #[Hook('field_type_category_info_alter')]
+  public function fieldTypeCategoryInfoAlter(array &$definitions): void {
+    $definitions[FieldTypeCategoryManagerInterface::FALLBACK_CATEGORY]['libraries'][] = 'geofield/geofield-icon';
   }
 
 }

@@ -11,19 +11,10 @@ use Drupal\Component\Uuid\UuidInterface;
  */
 final class UsernameGenerator {
 
-  /**
-   * The uuid generator object.
-   *
-   * @var \Drupal\Component\Uuid\UuidInterface
-   */
-  protected $uuid;
-
-  /**
-   * Constructs an UsernameGenerator object.
-   */
-  public function __construct(UuidInterface $uuid_service) {
-    $this->uuid = $uuid_service;
-  }
+  public function __construct(
+    protected UuidInterface $uuid,
+    protected UsernameCleaner $usernameCleaner,
+  ) {}
 
   /**
    * Generates a random suffixed username.
@@ -32,7 +23,7 @@ final class UsernameGenerator {
    *   The generated username.
    */
   public function generateRandomUsername(): string {
-    return email_registration_truncate_username('email_registration_' . $this->uuid->generate());
+    return $this->usernameCleaner->truncate('email_registration_' . $this->uuid->generate());
   }
 
 }

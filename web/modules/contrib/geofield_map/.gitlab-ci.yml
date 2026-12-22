@@ -12,7 +12,7 @@
 # To test a Drupal 7 project, change the first include filename from .main.yml to .main-d7.yml
 include:
   - project: $_GITLAB_TEMPLATES_REPO
-    ref: $_GITLAB_TEMPLATES_REF
+    ref: 1.x-latest
     file:
       - '/includes/include.drupalci.main.yml'
       - '/includes/include.drupalci.variables.yml'
@@ -23,7 +23,14 @@ include:
 # https://git.drupalcode.org/project/gitlab_templates/-/blob/main/includes/include.drupalci.variables.yml
 # Uncomment the lines below if you want to override any of the variables. The following is just an example.
 ################
-# variables:
-#   SKIP_ESLINT: '1'
-#   OPT_IN_TEST_NEXT_MAJOR: '1'
-#   _CURL_TEMPLATES_REF: 'main'
+variables:
+  # Fetch the templates' helper scripts from the same ref as the include above.
+  _CURL_TEMPLATES_REF: '1.x-latest'
+  # Test against Drupal 10 (previous major), the previous / next minor, and
+  # Drupal 12 (next major), matching core_version_requirement ^10.3 || ^11 || ^12.
+  OPT_IN_TEST_PREVIOUS_MAJOR: '1'
+  OPT_IN_TEST_PREVIOUS_MINOR: '1'
+  OPT_IN_TEST_NEXT_MINOR: '1'
+  OPT_IN_TEST_NEXT_MAJOR: '1'
+  # Run the Drupal 12 (next major) jobs automatically, instead of manually.
+  _AUTORUN_NEXT_MAJOR: 'all'

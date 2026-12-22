@@ -9,17 +9,19 @@ use Drupal\Core\Url;
 use Drupal\user\Controller\UserAuthenticationController;
 use GuzzleHttp\Cookie\CookieJar;
 use Psr\Http\Message\ResponseInterface;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use Symfony\Component\Serializer\Encoder\JsonEncoder;
 use Symfony\Component\Serializer\Encoder\XmlEncoder;
 use Symfony\Component\Serializer\Serializer;
 
 /**
- * Tests login using mail via direct HTTP.
+ * Tests login with an email address via direct HTTP.
  *
  * This is mostly copied from \Drupal\Tests\user\Functional\UserLoginHttpTest.
- *
- * @group email_registration
  */
+#[Group('email_registration')]
+#[RunTestsInSeparateProcesses]
 class EmailRegistrationHttpTest extends EmailRegistrationFunctionalTestBase {
 
   /**
@@ -54,24 +56,24 @@ class EmailRegistrationHttpTest extends EmailRegistrationFunctionalTestBase {
   /**
    * Executes a login HTTP request.
    *
-   * @param string $mail
-   *   The user email.
-   * @param string $pass
-   *   The user password.
+   * @param string|null $name
+   *   The email address or username, or NULL to omit it from the request.
+   * @param string|null $pass
+   *   The user password, or NULL to omit it from the request.
    * @param string $format
    *   The format to use to make the request.
    *
    * @return \Psr\Http\Message\ResponseInterface
    *   The HTTP response.
    */
-  protected function loginRequest($mail, $pass, $format = 'json'): ResponseInterface {
+  protected function loginRequest(?string $name, ?string $pass, string $format = 'json'): ResponseInterface {
     $user_login_url = Url::fromRoute('user.login.http')
       ->setRouteParameter('_format', $format)
       ->setAbsolute();
 
     $request_body = [];
-    if (isset($mail)) {
-      $request_body['mail'] = $mail;
+    if (isset($name)) {
+      $request_body['name'] = $name;
     }
     if (isset($pass)) {
       $request_body['pass'] = $pass;
@@ -116,19 +118,20 @@ class EmailRegistrationHttpTest extends EmailRegistrationFunctionalTestBase {
         $response = $client->get($login_status_url);
         $this->assertHttpResponse($response, 200, UserAuthenticationController::LOGGED_OUT);
 
-        // Flooded.
+        // Flooded. The per-account limit applies to login with an email
+        // address. See UserHttpAuthenticationController.
         $this->config('user.flood')
           ->set('user_limit', 3)
           ->save();
 
         $response = $this->loginRequest($mail, 'wrong-pass', $format);
-        $this->assertHttpResponseWithMessage($response, 400, 'Sorry, unrecognized email or password.', $format);
+        $this->assertHttpResponseWithMessage($response, 400, 'Unrecognized email address or password.', $format);
 
         $response = $this->loginRequest($mail, 'wrong-pass', $format);
-        $this->assertHttpResponseWithMessage($response, 400, 'Sorry, unrecognized email or password.', $format);
+        $this->assertHttpResponseWithMessage($response, 400, 'Unrecognized email address or password.', $format);
 
         $response = $this->loginRequest($mail, 'wrong-pass', $format);
-        $this->assertHttpResponseWithMessage($response, 400, 'Sorry, unrecognized email or password.', $format);
+        $this->assertHttpResponseWithMessage($response, 400, 'Unrecognized email address or password.', $format);
 
         $response = $this->loginRequest($mail, 'wrong-pass', $format);
         $this->assertHttpResponseWithMessage($response, 403, 'Too many failed login attempts from your IP address. This IP address is temporarily blocked.', $format);
@@ -142,7 +145,7 @@ class EmailRegistrationHttpTest extends EmailRegistrationFunctionalTestBase {
         $this->assertHttpResponseWithMessage($response, 400, 'Missing credentials.', $format);
 
         $response = $this->loginRequest(NULL, $pass, $format);
-        $this->assertHttpResponseWithMessage($response, 400, 'Missing credentials.mail.', $format);
+        $this->assertHttpResponseWithMessage($response, 400, 'Missing credentials.name.', $format);
 
         $response = $this->loginRequest($mail, NULL, $format);
         $this->assertHttpResponseWithMessage($response, 400, 'Missing credentials.pass.', $format);
@@ -160,14 +163,20 @@ class EmailRegistrationHttpTest extends EmailRegistrationFunctionalTestBase {
           ->save();
 
         $response = $this->loginRequest($mail, 'garbage', $format);
-        $this->assertHttpResponseWithMessage($response, 400, 'Sorry, unrecognized email or password.', $format);
+        $this->assertHttpResponseWithMessage($response, 400, 'Unrecognized email address or password.', $format);
 
         $response = $this->loginRequest('garbage', $pass, $format);
-        $this->assertHttpResponseWithMessage($response, 400, 'Sorry, unrecognized email or password.', $format);
+        $this->assertHttpResponseWithMessage($response, 400, 'Unrecognized email address or password.', $format);
+
+        // Surrounding whitespace is ignored.
+        $response = $this->loginRequest(' ' . $mail . ' ', $pass, $format);
+        $this->assertEquals(200, $response->getStatusCode());
+        $this->cookies->clear();
 
         $response = $this->loginRequest($mail, $pass, $format);
         $this->assertEquals(200, $response->getStatusCode());
         $result_data = $this->serializer->decode((string) $response->getBody(), $format);
+        $this->assertEquals($account->getAccountName(), $result_data['current_user']['name']);
         $this->assertEquals($mail, $result_data['current_user']['mail']);
         $this->assertEquals($account->id(), $result_data['current_user']['uid']);
         $this->assertEquals($account->getRoles(), $result_data['current_user']['roles']);
@@ -188,6 +197,29 @@ class EmailRegistrationHttpTest extends EmailRegistrationFunctionalTestBase {
   }
 
   /**
+   * Tests HTTP login with a username.
+   */
+  public function testLoginWithUsername(): void {
+    $account = $this->drupalCreateUser();
+    $name = $account->getAccountName();
+    $pass = $account->passRaw;
+
+    // Username login is disabled by default.
+    $response = $this->loginRequest($name, $pass);
+    $this->assertHttpResponseWithMessage($response, 400, 'Unrecognized email address or password.');
+
+    $this->config('email_registration.settings')
+      ->set('login_with_username', TRUE)
+      ->save();
+    $response = $this->loginRequest($name, 'wrong-pass');
+    $this->assertHttpResponseWithMessage($response, 400, 'Unrecognized email address, username, or password.');
+    $response = $this->loginRequest('unknown', $pass);
+    $this->assertHttpResponseWithMessage($response, 400, 'Unrecognized email address, username, or password.');
+    $response = $this->loginRequest($name, $pass);
+    $this->assertEquals(200, $response->getStatusCode());
+  }
+
+  /**
    * Gets a value for a given key from the response.
    *
    * @param \Psr\Http\Message\ResponseInterface $response
@@ -200,7 +232,7 @@ class EmailRegistrationHttpTest extends EmailRegistrationFunctionalTestBase {
    * @return mixed
    *   The value for the key.
    */
-  protected function getResultValue(ResponseInterface $response, $key, $format): mixed {
+  protected function getResultValue(ResponseInterface $response, mixed $key, $format): mixed {
     $decoded = $this->serializer->decode((string) $response->getBody(), $format);
     if (is_array($decoded)) {
       return $decoded[$key];

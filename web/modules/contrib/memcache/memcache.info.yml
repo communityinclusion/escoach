@@ -4,7 +4,7 @@ type: module
 package: 'Performance and scalability'
 core_version_requirement: ^10.3 || ^11 || ^12
 
-# Information added by Drupal.org packaging script on 2026-11-03
-version: '8.x-2.10'
+# Information added by Drupal.org packaging script on 2026-12-03
+version: '8.x-2.11'
 project: 'memcache'
-datestamp: 1793684209
+datestamp: 1796263007

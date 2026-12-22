@@ -74,7 +74,7 @@ class GeofieldGeoJsonEnhancer extends ResourceFieldEnhancerBase implements Conta
     $geojson = is_array($data) ? Json::encode($data) : $data;
     $geometry = $this->geoPHP->load($geojson, 'json');
 
-    if (!$geometry instanceof \Geometry) {
+    if ($geometry === NULL) {
       return NULL;
     }
 
@@ -103,7 +103,7 @@ class GeofieldGeoJsonEnhancer extends ResourceFieldEnhancerBase implements Conta
 
     $geometry = $this->geoPHP->load($wkt);
 
-    if (!$geometry instanceof \Geometry) {
+    if ($geometry === NULL) {
       return NULL;
     }
 

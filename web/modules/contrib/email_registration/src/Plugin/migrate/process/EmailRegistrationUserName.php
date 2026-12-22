@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace Drupal\email_registration\Plugin\migrate\process;
 
+use Drupal\Core\Plugin\ContainerFactoryPluginInterface;
+use Drupal\email_registration\UsernameCleaner;
+use Drupal\migrate\Attribute\MigrateProcess;
 use Drupal\migrate\MigrateExecutableInterface;
 use Drupal\migrate\ProcessPluginBase;
 use Drupal\migrate\Row;
@@ -24,7 +27,7 @@ use Drupal\migrate\Row;
  *
  * @code
  * process:
- *   format:
+ *   name:
  *   -
  *     plugin: email_registration_user_name
  *     source: username
@@ -35,20 +38,26 @@ use Drupal\migrate\Row;
  *     postfix: _
  * @endcode
  *
- * @see email_registration_user_insert().
- *
- * @MigrateProcessPlugin(
- *   id = "email_registration_user_name"
- * )
+ * @see \Drupal\email_registration\Hook\EmailRegistrationHooks::emailRegistrationNameAlter()
  */
-class EmailRegistrationUserName extends ProcessPluginBase {
+#[MigrateProcess(id: 'email_registration_user_name')]
+class EmailRegistrationUserName extends ProcessPluginBase implements ContainerFactoryPluginInterface {
+
+  public function __construct(
+    array $configuration,
+    $plugin_id,
+    $plugin_definition,
+    protected UsernameCleaner $usernameCleaner,
+  ) {
+    parent::__construct($configuration, $plugin_id, $plugin_definition);
+  }
 
   /**
    * {@inheritdoc}
    */
   public function transform($value, MigrateExecutableInterface $migrate_executable, Row $row, $destination_property) {
-    // Clean and convert mail to username:
-    return !empty($value) ? email_registration_strip_mail_and_cleanup($value) : $value;
+    // Clean and convert mail to username.
+    return !empty($value) ? $this->usernameCleaner->mailToUsername(is_array($value) ? $value : (string) $value) : $value;
   }
 
 }

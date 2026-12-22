@@ -165,6 +165,9 @@ views.style.geofield_google_map:
         multivalue_split:
           type: boolean
           label: Multivalue split
+        force_open:
+          type: boolean
+          label: Force open
         theming:
           type: mapping
           label: Theming

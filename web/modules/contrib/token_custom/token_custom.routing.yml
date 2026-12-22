@@ -1,13 +1,3 @@
-token_custom.add_page:
-  path: '/admin/structure/token-custom/add'
-  defaults:
-    _controller: '\Drupal\token_custom\Controller\TokenCustomController::add'
-    _title: 'Add custom token'
-  options:
-    _admin_route: TRUE
-  requirements:
-    _permission: 'administer custom tokens'
-
 entity.token_custom.canonical:
   path: '/admin/structure/token-custom/{token_custom}'
   defaults:

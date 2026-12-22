@@ -7,6 +7,7 @@ use Drupal\Core\Form\FormStateInterface;
 use Drupal\Core\Logger\LoggerChannelTrait;
 use Drupal\Core\Render\RendererInterface;
 use Drupal\geofield\Plugin\GeofieldProximitySourceManager;
+use Drupal\geofield\Services\GeofieldService;
 use Drupal\views\Attribute\ViewsFilter;
 use Drupal\views\Plugin\views\filter\NumericFilter;
 use Symfony\Component\DependencyInjection\ContainerInterface;
@@ -35,6 +36,13 @@ class GeofieldProximityFilter extends NumericFilter {
    * @var \Drupal\geofield\Plugin\GeofieldProximitySourceManager
    */
   protected $proximitySourceManager;
+
+  /**
+   * The Geofield service.
+   *
+   * @var \Drupal\geofield\Services\GeofieldService
+   */
+  protected GeofieldService $geofieldService;
 
   /**
    * The Geofield Radius Options.
@@ -129,6 +137,8 @@ class GeofieldProximityFilter extends NumericFilter {
    *   The Geofield Proximity Source manager service.
    * @param \Symfony\Component\HttpFoundation\RequestStack $request_stack
    *   The request stack.
+   * @param \Drupal\geofield\Services\GeofieldService|null $geofield_service
+   *   The Geofield service.
    */
   public function __construct(
     array $configuration,
@@ -137,11 +147,13 @@ class GeofieldProximityFilter extends NumericFilter {
     RendererInterface $renderer,
     GeofieldProximitySourceManager $proximity_source_manager,
     RequestStack $request_stack,
+    ?GeofieldService $geofield_service = NULL,
   ) {
     parent::__construct($configuration, $plugin_id, $plugin_definition);
     $this->renderer = $renderer;
     $this->proximitySourceManager = $proximity_source_manager;
-    $this->geofieldRadiusOptions = geofield_radius_options();
+    $this->geofieldService = $geofield_service ?? \Drupal::service(GeofieldService::class);
+    $this->geofieldRadiusOptions = $this->geofieldService->radiusOptions();
     $this->request = $request_stack;
     $this->valueLabel = $this->t('Distance');
     $this->minLabel = $this->t('Min');
@@ -162,7 +174,8 @@ class GeofieldProximityFilter extends NumericFilter {
       $plugin_definition,
       $container->get('renderer'),
       $container->get('plugin.manager.geofield_proximity_source'),
-      $container->get('request_stack')
+      $container->get('request_stack'),
+      $container->get(GeofieldService::class)
     );
   }
 
@@ -272,7 +285,7 @@ class GeofieldProximityFilter extends NumericFilter {
       // Be sure to convert $options into array,
       // as this method PhpDoc might expect $options to be an object.
       $field = (array) $field;
-      $this->query->addWhereExpression($this->options['group'], geofield_haversine($field) . ' ' . strtoupper($this->operator) . ' ' . $this->value['min'] . ' AND ' . $this->value['max']);
+      $this->query->addWhereExpression($this->options['group'], $this->geofieldService->haversine($field) . ' ' . strtoupper($this->operator) . ' ' . $this->value['min'] . ' AND ' . $this->value['max']);
     }
   }
 
@@ -284,7 +297,7 @@ class GeofieldProximityFilter extends NumericFilter {
       // Be sure to convert $options into array,
       // as this method PhpDoc might expect $options to be an object.
       $field = (array) $field;
-      $this->query->addWhereExpression($this->options['group'], geofield_haversine($field) . ' ' . $this->operator . ' ' . $this->value['value']);
+      $this->query->addWhereExpression($this->options['group'], $this->geofieldService->haversine($field) . ' ' . $this->operator . ' ' . $this->value['value']);
     }
   }
 
@@ -564,7 +577,7 @@ class GeofieldProximityFilter extends NumericFilter {
       if (isset($this->options["exposed_units"]) && $this->options["exposed_units"]) {
         $form['value']['unit'] = [
           '#type' => 'select',
-          '#options' => geofield_radius_options(),
+          '#options' => $this->geofieldRadiusOptions,
           '#default_value' => $user_input['options']['units'] ?? $this->options['units'],
         ];
       }

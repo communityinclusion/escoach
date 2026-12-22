@@ -5,14 +5,17 @@ declare(strict_types=1);
 namespace Drupal\Tests\email_registration\Functional\Plugin\Commerce\CheckoutPane;
 
 use Drupal\commerce_product\Entity\ProductInterface;
+use Drupal\Core\Url;
 use Drupal\Tests\commerce\Functional\CommerceBrowserTestBase;
 use Drupal\Tests\email_registration\Traits\EmailRegistrationTestTrait;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * Tests the login checkout pane.
- *
- * @group email_registration
  */
+#[Group('email_registration')]
+#[RunTestsInSeparateProcesses]
 class EmailRegistrationCommerceTest extends CommerceBrowserTestBase {
   use EmailRegistrationTestTrait;
 
@@ -62,28 +65,30 @@ class EmailRegistrationCommerceTest extends CommerceBrowserTestBase {
     ]);
 
     /** @var \Drupal\commerce_product\Entity\ProductInterface $product */
-    $this->product = $this->createEntity('commerce_product', [
+    $product = $this->createEntity('commerce_product', [
       'type' => 'default',
       'title' => 'My product',
       'variations' => [$variation],
       'stores' => [$this->store],
     ]);
+    $this->product = $product;
 
     // Enable the email_registration_login pane and disable the default login
     // pane.
     /** @var \Drupal\commerce_checkout\Entity\CheckoutFlowInterface $checkout_flow */
-    $this->checkoutFlow = $this->container
+    $checkout_flow = $this->container
       ->get('entity_type.manager')
       ->getStorage('commerce_checkout_flow')
       ->load('default');
-    /** @var \Drupal\commerce_checkout\Plugin\Commerce\CheckoutFlow\CheckoutFlowInterface $checkout_flow_plugin */
+    $this->checkoutFlow = $checkout_flow;
+    /** @var \Drupal\commerce_checkout\Plugin\Commerce\CheckoutFlow\CheckoutFlowWithPanesInterface $checkout_flow_plugin */
     $checkout_flow_plugin = $this->checkoutFlow->getPlugin();
-    /** @var \Drupal\email_registration\Plugin\Commerce\CheckoutPane\EmailRegistrationLogin $pane */
+    /** @var \Drupal\email_registration\Plugin\Commerce\CheckoutPane\EmailRegistrationLogin $er_login_pane */
     $er_login_pane = $checkout_flow_plugin->getPane('email_registration_login');
     $er_login_pane->setConfiguration([]);
     $er_login_pane->setStepId('login');
 
-    /** @var \Drupal\commerce_checkout\Plugin\Commerce\CheckoutPane\Login $pane */
+    /** @var \Drupal\commerce_checkout\Plugin\Commerce\CheckoutPane\Login $login_pane */
     $login_pane = $checkout_flow_plugin->getPane('login');
     $login_pane->setStepId('_disabled');
 
@@ -123,7 +128,7 @@ class EmailRegistrationCommerceTest extends CommerceBrowserTestBase {
   /**
    * Tests if an user can login with their email address.
    */
-  public function testLoginWithMailAddress() {
+  public function testLoginWithMailAddress(): void {
     // Create an user to login with.
     $account = $this->drupalCreateUser();
 
@@ -142,7 +147,7 @@ class EmailRegistrationCommerceTest extends CommerceBrowserTestBase {
   /**
    * Tests if an user can login with their username.
    */
-  public function testLoginWithUsername() {
+  public function testLoginWithUsername(): void {
     // Allow users to login with their username.
     $this->config('email_registration.settings')
       ->set('login_with_username', TRUE)
@@ -167,7 +172,7 @@ class EmailRegistrationCommerceTest extends CommerceBrowserTestBase {
   /**
    * Tests trying to login without entering name or mail address.
    */
-  public function testLoginWithoutValues() {
+  public function testLoginWithoutValues(): void {
     $this->drupalGet('/checkout');
     $this->assertCheckoutProgressStep('Log in');
     $this->submitForm([], 'Log in');
@@ -177,7 +182,7 @@ class EmailRegistrationCommerceTest extends CommerceBrowserTestBase {
   /**
    * Tests trying to login with wrong password.
    */
-  public function testFailedLogin() {
+  public function testFailedLogin(): void {
     // Create an user to login with.
     $account = $this->drupalCreateUser();
 
@@ -186,10 +191,37 @@ class EmailRegistrationCommerceTest extends CommerceBrowserTestBase {
 
     $edit = [
       'email_registration_login[returning_customer][name]' => $account->getEmail(),
-      'email_registration_login[returning_customer][password]' => $account->passRaw . 'foo',
+      'email_registration_login[returning_customer][password]' => 'wrong-pass',
     ];
     $this->submitForm($edit, 'Log in');
     $this->assertSession()->pageTextContains('Unrecognized email address or password. Forgot your password?');
+    // The password reset link must not expose the entered email address.
+    $this->assertSession()->linkByHrefExists(Url::fromRoute('user.pass')->toString());
+    $this->assertSession()->responseNotContains('user/password?name=');
+  }
+
+  /**
+   * Tests per-account flood control for login with an email address.
+   */
+  public function testLoginFloodControl(): void {
+    $this->config('user.flood')->set('user_limit', 3)->save();
+    $account = $this->drupalCreateUser();
+
+    $this->drupalGet('/checkout');
+    $edit = [
+      'email_registration_login[returning_customer][name]' => $account->getEmail(),
+      'email_registration_login[returning_customer][password]' => 'wrong-pass',
+    ];
+    for ($i = 0; $i < 3; $i++) {
+      $this->submitForm($edit, 'Log in');
+      $this->assertSession()->pageTextContains('Unrecognized email address or password. Forgot your password?');
+    }
+
+    // The limit applies even with the correct password.
+    $edit['email_registration_login[returning_customer][password]'] = $account->passRaw;
+    $this->submitForm($edit, 'Log in');
+    $this->assertSession()->pageTextContains('Too many failed login attempts for this account.');
+    $this->assertCheckoutProgressStep('Log in');
   }
 
   /**
@@ -197,7 +229,7 @@ class EmailRegistrationCommerceTest extends CommerceBrowserTestBase {
    *
    * Thus when the option 'login_with_username' is disabled.
    */
-  public function testFailedLoginWithUsername() {
+  public function testFailedLoginWithUsername(): void {
     // Create an user to login with.
     $account = $this->drupalCreateUser();
 
@@ -215,7 +247,9 @@ class EmailRegistrationCommerceTest extends CommerceBrowserTestBase {
       'email_registration_login[returning_customer][password]' => $account->passRaw,
     ];
     $this->submitForm($edit, 'Log in');
-    $this->assertSession()->pageTextContains('Unrecognized email address or password. Forgot your password?');
+    // The name field is an email field, so core rejects the value.
+    $this->assertSession()->pageTextContains('The email address ' . $account->getAccountName() . ' is not valid.');
+    $this->assertCheckoutProgressStep('Log in');
   }
 
   /**
@@ -223,9 +257,9 @@ class EmailRegistrationCommerceTest extends CommerceBrowserTestBase {
    *
    * When the option 'login_with_username' is enabled and trying to login with
    * an existing mail address, the error message should say "Unrecognized
-   * username or password."
+   * email address, username, or password."
    */
-  public function testFailedLoginWithMailAddressWhenUsernameIsAllowed() {
+  public function testFailedLoginWithMailAddressWhenUsernameIsAllowed(): void {
     // Create an user to login with.
     $account = $this->drupalCreateUser();
 
@@ -239,19 +273,19 @@ class EmailRegistrationCommerceTest extends CommerceBrowserTestBase {
 
     $edit = [
       'email_registration_login[returning_customer][name]' => $account->getEmail(),
-      'email_registration_login[returning_customer][password]' => $account->passRaw . 'foo',
+      'email_registration_login[returning_customer][password]' => 'wrong-pass',
     ];
     $this->submitForm($edit, 'Log in');
-    $this->assertSession()->pageTextContains('Unrecognized username, email, or password. Have you forgotten your password?');
+    $this->assertSession()->pageTextContains('Unrecognized email address, username, or password. Forgot your password?');
   }
 
   /**
    * Tests trying to login in with an mail address belonging to a blocked user.
    */
-  public function testFailedLoginWithMailAddressWithBlockedUser() {
+  public function testFailedLoginWithMailAddressWithBlockedUser(): void {
     // Create an user to login with.
     $account = $this->drupalCreateUser();
-    $account->status = FALSE;
+    $account->block();
     $account->save();
 
     $this->drupalGet('/checkout');
@@ -260,7 +294,7 @@ class EmailRegistrationCommerceTest extends CommerceBrowserTestBase {
     // Try logging in with wrong pass first.
     $edit = [
       'email_registration_login[returning_customer][name]' => $account->getEmail(),
-      'email_registration_login[returning_customer][password]' => $account->passRaw . 'foo',
+      'email_registration_login[returning_customer][password]' => 'wrong-pass',
     ];
     $this->submitForm($edit, 'Log in');
     $this->assertSession()->pageTextContains('The account with email address ' . $account->getEmail() . ' has not been activated or is blocked.');
@@ -277,7 +311,7 @@ class EmailRegistrationCommerceTest extends CommerceBrowserTestBase {
   /**
    * Tests if the "Proceed to checkout" message appears.
    */
-  public function testProceedToCheckoutMessage() {
+  public function testProceedToCheckoutMessage(): void {
     $session = $this->assertSession();
     $this->drupalGet('/checkout');
     // "Guest registration after checkout" is enabled as default, meaning

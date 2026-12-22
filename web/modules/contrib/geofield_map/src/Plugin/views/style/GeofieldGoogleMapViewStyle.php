@@ -2,6 +2,7 @@
 
 namespace Drupal\geofield_map\Plugin\views\style;
 
+use Drupal\views\Attribute\ViewsStyle;
 use Drupal\Component\Utility\NestedArray;
 use Drupal\Core\Field\FieldTypePluginManagerInterface;
 use Drupal\Core\Cache\CacheableMetadata;
@@ -49,20 +50,30 @@ use Drupal\views\ResultRow;
  * @ingroup views_style_plugins
  *
  * Attributes set below end up in the $this->definition[] array.
- *
- * @ViewsStyle(
- *   id = "geofield_google_map",
- *   title = @Translation("Geofield Google Map"),
- *   help = @Translation("Displays a View as a Geofield Google Map."),
- *   display_types = {"normal"},
- *   theme = "geofield-google-map"
- * )
  */
+#[ViewsStyle(
+  id: 'geofield_google_map',
+  title: new TranslatableMarkup('Geofield Google Map'),
+  help: new TranslatableMarkup('Displays a View as a Geofield Google Map.'),
+  theme: 'geofield-google-map',
+  display_types: ['normal'],
+)]
 class GeofieldGoogleMapViewStyle extends DefaultStyle implements ContainerFactoryPluginInterface {
 
   use GeofieldMapFieldTrait;
   use GeofieldMapFormElementsValidationTrait;
   use LoggerChannelTrait;
+
+  /**
+   * The FieldDefinition (always NULL in the Views Style context).
+   *
+   * GeofieldMapFieldTrait methods check it to tell the Field Formatter and
+   * Widget context (where FormatterBase and WidgetBase define it) from the
+   * Views Style context.
+   *
+   * @var \Drupal\Core\Field\FieldDefinitionInterface|null
+   */
+  protected $fieldDefinition;
 
   /**
    * Empty Map Options.
@@ -281,6 +292,9 @@ class GeofieldGoogleMapViewStyle extends DefaultStyle implements ContainerFactor
 
   /**
    * {@inheritdoc}
+   *
+   * @return static
+   *   A new instance of the plugin.
    */
   public static function create(ContainerInterface $container, array $configuration, $plugin_id, $plugin_definition) {
     return new static(
@@ -532,6 +546,9 @@ class GeofieldGoogleMapViewStyle extends DefaultStyle implements ContainerFactor
 
   /**
    * {@inheritdoc}
+   *
+   * @return bool
+   *   TRUE if the style should be rendered even with no results.
    */
   public function evenEmpty() {
     // Render map even if there is no data.
@@ -841,6 +858,9 @@ class GeofieldGoogleMapViewStyle extends DefaultStyle implements ContainerFactor
 
   /**
    * Renders the View.
+   *
+   * @return array
+   *   A render array.
    */
   public function render() {
     $geojson_data = [];
@@ -1103,7 +1123,7 @@ class GeofieldGoogleMapViewStyle extends DefaultStyle implements ContainerFactor
       // Allow other modules to add/alter the map js settings.
       $this->moduleHandler->alter('geofield_map_googlemap_view_style', $js_settings, $this);
 
-      $element = geofield_map_googlemap_render($js_settings);
+      $element = $this->googleMapsService->googleMapRender($js_settings);
 
       // Add the Core Drupal Ajax library for Ajax Popups.
       if (isset($js_settings['map_settings']['ajaxPoup']) && $js_settings['map_settings']['ajaxPoup']) {
@@ -1119,6 +1139,9 @@ class GeofieldGoogleMapViewStyle extends DefaultStyle implements ContainerFactor
 
   /**
    * Set default options.
+   *
+   * @return array
+   *   The options of the plugin, with their defaults.
    */
   protected function defineOptions() {
     $options = parent::defineOptions();

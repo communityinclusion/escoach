@@ -3,12 +3,14 @@
 namespace Drupal\superfish\Plugin\Block;
 
 use Drupal\Component\Utility\Html;
+use Drupal\Core\Block\Attribute\Block;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\Core\Extension\ModuleHandlerInterface;
 use Drupal\Core\Form\FormStateInterface;
 use Drupal\Core\Menu\MenuActiveTrailInterface;
 use Drupal\Core\Menu\MenuLinkTreeInterface;
 use Drupal\Core\Menu\MenuTreeParameters;
+use Drupal\Core\StringTranslation\TranslatableMarkup;
 use Drupal\superfish\Library\SuperfishLibrary;
 use Drupal\superfish\Utility\SuperfishUtility;
 use Drupal\system\Plugin\Block\SystemMenuBlock;
@@ -17,15 +19,13 @@ use Symfony\Component\DependencyInjection\ContainerInterface;
 
 /**
  * Provides a "Superfish" block.
- *
- * @Block(
- *   id = "superfish",
- *   admin_label = @Translation("Superfish"),
- *   cache = -1,
- *   category = @Translation("Superfish"),
- *   deriver = "Drupal\system\Plugin\Derivative\SystemMenuBlock"
- * )
  */
+#[Block(
+  id: 'superfish',
+  admin_label: new TranslatableMarkup('Superfish'),
+  category: new TranslatableMarkup('Superfish'),
+  deriver: 'Drupal\system\Plugin\Derivative\SystemMenuBlock'
+)]
 class SuperfishBlock extends SystemMenuBlock {
 
   /**
@@ -1471,6 +1471,7 @@ class SuperfishBlock extends SystemMenuBlock {
       }
     }
 
+    $type = $this->configuration['smallact'];
     $smallscreen = $this->configuration['small'];
     if ($smallscreen) {
       $build['#attached']['library'][] = 'superfish/superfish_smallscreen';
@@ -1553,7 +1554,6 @@ class SuperfishBlock extends SystemMenuBlock {
           break;
 
       }
-      $type = $this->configuration['smallact'];
       switch ($type) {
         case 0:
           $plugins['smallscreen']['type'] = 'select';
@@ -1628,7 +1628,7 @@ class SuperfishBlock extends SystemMenuBlock {
 
     // Preparing the Drupal behaviour.
     $build['#attached']['drupalSettings']['superfish'][$id]['id'] = $id;
-    $build['#attached']['drupalSettings']['superfish'][$id]['sf'] = $options ?? [];
+    $build['#attached']['drupalSettings']['superfish'][$id]['sf'] = $options;
 
     $plugins = SuperfishUtility::arrayFilter($plugins);
     if (!empty($plugins)) {

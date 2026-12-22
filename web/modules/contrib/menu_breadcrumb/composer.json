@@ -1,7 +1,7 @@
 {
     "name": "drupal/menu_breadcrumb",
     "type": "drupal-module",
-    "description": "Create breadcrumbs from nested menu titles and/or taxonomy membership..",
+    "description": "Create breadcrumbs from nested menu titles and/or taxonomy membership.",
     "homepage": "https://www.drupal.org/project/menu_breadcrumb",
     "license": "GPL-2.0-or-later",
     "support": {
@@ -9,6 +9,6 @@
         "source": "https://git.drupalcode.org/project/menu_breadcrumb"
     },
     "require": {
-        "drupal/core": "^10.1 || ^11 || ^12"
+        "drupal/core": "^10.5 || ^11 || ^12"
     }
 }

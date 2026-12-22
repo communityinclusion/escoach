@@ -10,6 +10,7 @@ use Drupal\Core\Form\FormStateInterface;
 use Drupal\Core\Plugin\DefaultPluginManager;
 use Drupal\Core\StringTranslation\StringTranslationTrait;
 use Drupal\geofield\Attribute\GeofieldProximitySource;
+use Drupal\geofield\Services\GeofieldService;
 
 /**
  * Provides the Geofield Proximity Source plugin manager.
@@ -55,7 +56,7 @@ class GeofieldProximitySourceManager extends DefaultPluginManager {
       '#type' => 'select',
       '#title' => $this->t('Unit of Measure'),
       '#description' => '',
-      '#options' => geofield_radius_options(),
+      '#options' => \Drupal::service(GeofieldService::class)->radiusOptions(),
       '#default_value' => '',
       '#weight' => -10,
     ];

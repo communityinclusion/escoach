@@ -17,7 +17,7 @@ class GeofieldViewsHooks {
    * Implements hook_field_views_data().
    */
   #[Hook('field_views_data')]
-  public function fieldViewsData(FieldStorageConfigInterface $field_storage) {
+  public function fieldViewsData(FieldStorageConfigInterface $field_storage): array {
     // @todo handle base table fields, as this code only covers configurable fields.
     // @see https://www.drupal.org/node/2489476.
     $data = DeprecationHelper::backwardsCompatibleCall(
@@ -39,7 +39,12 @@ class GeofieldViewsHooks {
         break;
       }
     }
+    $field_label ??= $field_name;
     foreach ($data as $table_name => $table_data) {
+      // Skip tables that don't expose this geofield's value column.
+      if (!isset($table_data[$field_name . '_value'])) {
+        continue;
+      }
       $data[$table_name][$field_name . '_proximity'] = [
         'group' => $table_data[$field_name . '_value']['group'],
         'title' => $this->t('@label Proximity (@field_name)', [
@@ -70,9 +75,9 @@ class GeofieldViewsHooks {
           'label' => $this->t('Distance to @field_name', [
             '@field_name' => $field_name,
           ]),
-          'empty field name' => '- No value -',
+          'empty field name' => $this->t('- No value -'),
           'additional fields' => [
-            $field_name . 'value',
+            $field_name . '_value',
             $field_name . '_lat',
             $field_name . '_lon',
           ],
@@ -102,7 +107,7 @@ class GeofieldViewsHooks {
           'label' => $this->t('Rectangular Boundaries around @field_name', [
             '@field_name' => $field_name,
           ]),
-          'empty field name' => '- No value -',
+          'empty field name' => $this->t('- No value -'),
           'additional fields' => [
             $field_name . '_lat',
             $field_name . '_lon',

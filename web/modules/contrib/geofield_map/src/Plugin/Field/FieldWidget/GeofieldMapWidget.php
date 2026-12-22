@@ -2,6 +2,8 @@
 
 namespace Drupal\geofield_map\Plugin\Field\FieldWidget;
 
+use Drupal\Core\Field\Attribute\FieldWidget;
+use Drupal\Core\StringTranslation\TranslatableMarkup;
 use Drupal\geofield\Plugin\GeofieldBackendManager;
 use Drupal\geofield_map\GeofieldMapFieldTrait;
 use Drupal\geofield_map\GeofieldMapFormElementsValidationTrait;
@@ -28,15 +30,14 @@ use Symfony\Component\Validator\ConstraintViolationListInterface;
 
 /**
  * Plugin implementation of the 'geofield_map' widget.
- *
- * @FieldWidget(
- *   id = "geofield_map",
- *   label = @Translation("Geofield Map"),
- *   field_types = {
- *     "geofield"
- *   }
- * )
  */
+#[FieldWidget(
+  id: 'geofield_map',
+  label: new TranslatableMarkup('Geofield Map'),
+  field_types: [
+    'geofield',
+  ],
+)]
 class GeofieldMapWidget extends GeofieldLatLonWidget implements ContainerFactoryPluginInterface {
 
   use GeofieldMapFieldTrait;
@@ -217,6 +218,9 @@ class GeofieldMapWidget extends GeofieldLatLonWidget implements ContainerFactory
 
   /**
    * {@inheritdoc}
+   *
+   * @return static
+   *   A new instance of the plugin.
    */
   public static function create(ContainerInterface $container, array $configuration, $plugin_id, $plugin_definition) {
     return new static(
@@ -256,6 +260,9 @@ class GeofieldMapWidget extends GeofieldLatLonWidget implements ContainerFactory
 
   /**
    * {@inheritdoc}
+   *
+   * @return array
+   *   The default settings, keyed by setting name.
    */
   public static function defaultSettings() {
     return [
@@ -307,6 +314,9 @@ class GeofieldMapWidget extends GeofieldLatLonWidget implements ContainerFactory
 
   /**
    * {@inheritdoc}
+   *
+   * @return array
+   *   The form elements for the settings.
    */
   public function settingsForm(array $form, FormStateInterface $form_state) {
 
@@ -650,6 +660,9 @@ class GeofieldMapWidget extends GeofieldLatLonWidget implements ContainerFactory
 
   /**
    * {@inheritdoc}
+   *
+   * @return array
+   *   The lines of the settings summary.
    */
   public function settingsSummary() {
 
@@ -777,6 +790,9 @@ class GeofieldMapWidget extends GeofieldLatLonWidget implements ContainerFactory
    * Implements \Drupal\field\Plugin\Type\Widget\WidgetInterface::formElement().
    *
    * {@inheritdoc}
+   *
+   * @return array
+   *   The form element for the field item.
    */
   public function formElement(FieldItemListInterface $items, $delta, array $element, array &$form, FormStateInterface $form_state) {
 
@@ -837,6 +853,9 @@ class GeofieldMapWidget extends GeofieldLatLonWidget implements ContainerFactory
 
   /**
    * {@inheritdoc}
+   *
+   * @return array
+   *   The field values, in the form the field type stores.
    */
   public function massageFormValues(array $values, array $form, FormStateInterface $form_state) {
     foreach ($values as $delta => $value) {

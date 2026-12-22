@@ -2,9 +2,9 @@ name: 'Superfish'
 type: module
 description: 'Adds jQuery Superfish plugin to menu blocks.'
 package: User interface
-core_version_requirement: ^9 || ^10 || ^11
+core_version_requirement: ^10.3 || ^11.2 || ^12
 
-# Information added by Drupal.org packaging script on 2026-10-16
-version: '8.x-1.17'
+# Information added by Drupal.org packaging script on 2026-12-14
+version: '8.x-1.19'
 project: 'superfish'
-datestamp: 1792187360
+datestamp: 1797261658

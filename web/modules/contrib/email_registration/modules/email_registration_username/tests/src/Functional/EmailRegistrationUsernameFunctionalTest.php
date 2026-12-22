@@ -7,12 +7,14 @@ namespace Drupal\Tests\email_registration_username\Functional;
 use Drupal\Tests\email_registration\Functional\EmailRegistrationFunctionalTestBase;
 use Drupal\Tests\email_registration\Traits\EmailRegistrationTestTrait;
 use Drupal\user\UserInterface;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * This class provides methods specifically for testing something.
- *
- * @group email_registration_username
  */
+#[Group('email_registration_username')]
+#[RunTestsInSeparateProcesses]
 class EmailRegistrationUsernameFunctionalTest extends EmailRegistrationFunctionalTestBase {
   use EmailRegistrationTestTrait;
 
@@ -27,7 +29,7 @@ class EmailRegistrationUsernameFunctionalTest extends EmailRegistrationFunctiona
   /**
    * Tests if installing the module, won't break the site.
    */
-  public function testInstallation() {
+  public function testInstallation(): void {
     $session = $this->assertSession();
     $this->drupalGet('<front>');
     // Ensure the status code is success:
@@ -39,7 +41,7 @@ class EmailRegistrationUsernameFunctionalTest extends EmailRegistrationFunctiona
   /**
    * Tests if uninstalling the module, won't break the site.
    */
-  public function testUninstallation() {
+  public function testUninstallation(): void {
     $this->drupalLogin($this->adminUser);
     // Go to uninstallation page an uninstall email_registration_username:
     $session = $this->assertSession();
@@ -64,7 +66,7 @@ class EmailRegistrationUsernameFunctionalTest extends EmailRegistrationFunctiona
   /**
    * Tests if the account registration works as expected.
    */
-  public function testAccountRegistration() {
+  public function testAccountRegistration(): void {
     $session = $this->assertSession();
     $page = $this->getSession()->getPage();
     $testUserMail = 'test@test.com';
@@ -78,7 +80,8 @@ class EmailRegistrationUsernameFunctionalTest extends EmailRegistrationFunctiona
     $session->pageTextContains('A welcome message with further instructions has been sent to your email address.');
 
     // Check, that the new users account name is equal to their mail:
-    $testUser = user_load_by_mail($testUserMail);
+    $users = \Drupal::entityTypeManager()->getStorage('user')->loadByProperties(['mail' => $testUserMail]);
+    $testUser = $users ? reset($users) : NULL;
     $this->assertSame($testUserMail, $testUser->getEmail());
     $this->assertSame($testUserMail, $testUser->getAccountName());
   }
@@ -86,7 +89,7 @@ class EmailRegistrationUsernameFunctionalTest extends EmailRegistrationFunctiona
   /**
    * Tests, that the mail and username are in sync on already synced account.
    */
-  public function testMailAndUsernameSyncedOnSyncedAccount() {
+  public function testMailAndUsernameSyncedOnSyncedAccount(): void {
     // Create a test user with an already synced mail and username:
     $testUser = $this->drupalCreateUser([], 'test@test.com', FALSE, [
       'mail' => 'test@test.com',
@@ -99,7 +102,7 @@ class EmailRegistrationUsernameFunctionalTest extends EmailRegistrationFunctiona
   /**
    * Tests, that mail and username don't sync, if they were not synced before.
    */
-  public function testMailAndUsernameNotSyncedOnUnsyncedAccount() {
+  public function testMailAndUsernameNotSyncedOnUnsyncedAccount(): void {
     // Create a test user with an unsynced mail and username:
     $testUser = $this->drupalCreateUser([], 'test', FALSE, [
       'mail' => 'test@test.com',
@@ -112,7 +115,7 @@ class EmailRegistrationUsernameFunctionalTest extends EmailRegistrationFunctiona
   /**
    * Tests the "email_registration_update_username" action.
    */
-  public function testBatchAction() {
+  public function testBatchAction(): void {
     // Check the active users username:
     $this->assertSame('user', $this->user->getAccountName());
     $this->assertSame('adminUser', $this->adminUser->getAccountName());
@@ -130,7 +133,7 @@ class EmailRegistrationUsernameFunctionalTest extends EmailRegistrationFunctiona
   /**
    * Tests if the override can be disabled.
    */
-  public function testDisplayOverrideDisabled() {
+  public function testDisplayOverrideDisabled(): void {
     // Create a test user with an already synced mail and username:
     $testUser = $this->drupalCreateUser([], 'test@test.com', FALSE, [
       'mail' => 'test@test.com',
@@ -146,7 +149,7 @@ class EmailRegistrationUsernameFunctionalTest extends EmailRegistrationFunctiona
   /**
    * Tests the override default.
    */
-  public function testDisplayOverrideDefault() {
+  public function testDisplayOverrideDefault(): void {
     // Create a test user with an already synced mail and username:
     $testUser = $this->drupalCreateUser([], 'test@test.com', FALSE, [
       'mail' => 'test@test.com',
@@ -163,7 +166,7 @@ class EmailRegistrationUsernameFunctionalTest extends EmailRegistrationFunctiona
   /**
    * Test override with a custom static override value.
    */
-  public function testCustomDisplayOverrideStaticValue() {
+  public function testCustomDisplayOverrideStaticValue(): void {
     // Create a test user with an already synced mail and username:
     $testUser = $this->drupalCreateUser([], 'test@test.com', FALSE, [
       'mail' => 'test@test.com',
@@ -180,9 +183,8 @@ class EmailRegistrationUsernameFunctionalTest extends EmailRegistrationFunctiona
   /**
    * Tests override with a static override value set through the UI.
    */
-  public function testDisplayOverrideStaticValueViaUi() {
+  public function testDisplayOverrideStaticValueViaUi(): void {
     $session = $this->assertSession();
-    $page = $this->getSession()->getPage();
     // Create a test user with an already synced mail and username:
     $testUser = $this->drupalCreateUser([], 'test@test.com', FALSE, [
       'mail' => 'test@test.com',
@@ -191,11 +193,28 @@ class EmailRegistrationUsernameFunctionalTest extends EmailRegistrationFunctiona
     $this->drupalLogin($this->adminUser);
     $this->drupalGet('/admin/config/people/accounts');
     $session->statusCodeEquals(200);
-    $page->fillField('edit-username-display-override-mode-custom', 'custom');
-    $page->fillField('edit-username-display-custom', 'OBFUSCATED');
-    $page->pressButton('edit-submit');
+
+    // Use submitForm() rather than pressButton(): it resets the test's config
+    // factory, so $this->config() below reads the saved values.
+    // In 'custom' mode, reject values that are empty after trimming.
+    $this->submitForm([
+      'username_display_override_mode' => 'custom',
+      'username_display_custom' => '   ',
+    ], 'Save configuration');
+    $session->pageTextContains('A custom display name is required when the display name override mode is "custom".');
+    $config = $this->config('email_registration_username.settings');
+    $this->assertSame('disabled', $config->get('username_display_override_mode'));
+
+    // Surrounding whitespace is trimmed before the value is saved.
+    $this->submitForm([
+      'username_display_override_mode' => 'custom',
+      'username_display_custom' => '  OBFUSCATED  ',
+    ], 'Save configuration');
     $session->statusCodeEquals(200);
     $session->pageTextContains('The configuration options have been saved.');
+    $config = $this->config('email_registration_username.settings');
+    $this->assertSame('custom', $config->get('username_display_override_mode'));
+    $this->assertSame('OBFUSCATED', $config->get('username_display_custom'));
     $this->drupalLogout();
 
     // The anonymous user should see all users obfuscated:
@@ -212,7 +231,7 @@ class EmailRegistrationUsernameFunctionalTest extends EmailRegistrationFunctiona
   /**
    * Tests override with a token.
    */
-  public function testDisplayOverrideTokenSiteName() {
+  public function testDisplayOverrideTokenSiteName(): void {
     // Create a test user with an already synced mail and username:
     $testUser = $this->drupalCreateUser([], 'test@test.com', FALSE, [
       'mail' => 'test@test.com',
@@ -228,7 +247,7 @@ class EmailRegistrationUsernameFunctionalTest extends EmailRegistrationFunctiona
   /**
    * Tests override with a different token.
    */
-  public function testDisplayOverrideTokenUserMail() {
+  public function testDisplayOverrideTokenUserMail(): void {
     // Create a test user with an already synced mail and username:
     $testUser = $this->drupalCreateUser([], 'test@test.com', FALSE, [
       'mail' => 'test@test.com',
@@ -244,7 +263,7 @@ class EmailRegistrationUsernameFunctionalTest extends EmailRegistrationFunctiona
   /**
    * Test the override on nodes.
    */
-  public function testDisplayOverrideOnNode() {
+  public function testDisplayOverrideOnNode(): void {
     $session = $this->assertSession();
     // Create a test user with an already synced mail and username:
     $testUser = $this->drupalCreateUser([], 'test@test.com', FALSE, [
@@ -291,7 +310,7 @@ class EmailRegistrationUsernameFunctionalTest extends EmailRegistrationFunctiona
   /**
    * Test the override on profile pages.
    */
-  public function testDisplayOverrideOnProfilePage() {
+  public function testDisplayOverrideOnProfilePage(): void {
     $session = $this->assertSession();
     // Create a test user with an already synced mail and username:
     $testUser = $this->drupalCreateUser([], 'test@test.com', FALSE, [
@@ -327,7 +346,7 @@ class EmailRegistrationUsernameFunctionalTest extends EmailRegistrationFunctiona
   /**
    * Tests username truncation when registering with a very long email.
    */
-  public function testLongEmailUsernameTruncation() {
+  public function testLongEmailUsernameTruncation(): void {
     $this->container->get('config.factory')->getEditable('user.settings')
       ->set('verify_mail', FALSE)
       ->set('register', UserInterface::REGISTER_VISITORS)
@@ -347,7 +366,8 @@ class EmailRegistrationUsernameFunctionalTest extends EmailRegistrationFunctiona
       'pass[pass2]' => $pass,
     ], 'Create new account');
 
-    $account = user_load_by_mail($mail);
+    $users = \Drupal::entityTypeManager()->getStorage('user')->loadByProperties(['mail' => $mail]);
+    $account = $users ? reset($users) : NULL;
     $this->assertNotFalse($account);
 
     // Check if we get the expected trimmed mail as username:
@@ -356,6 +376,23 @@ class EmailRegistrationUsernameFunctionalTest extends EmailRegistrationFunctiona
 
     // Assert that the length equals:
     $this->assertEquals(UserInterface::USERNAME_MAX_LENGTH, mb_strlen($account->getAccountName()));
+  }
+
+  /**
+   * Tests that saving the settings form keeps "login_with_username" unchanged.
+   *
+   * The submodule disables the checkbox, so the form must save the stored
+   * value unchanged. Store TRUE, because the unchecked disabled checkbox
+   * would also submit FALSE.
+   */
+  public function testLoginWithUsernameStaysDisabled(): void {
+    $this->config('email_registration.settings')->set('login_with_username', TRUE)->save();
+    $this->drupalLogin($this->adminUser);
+    $this->drupalGet('/admin/config/people/accounts');
+    $this->assertSession()->fieldDisabled('login_with_username');
+    $this->submitForm([], 'Save configuration');
+    $this->assertSession()->pageTextContains('The configuration options have been saved.');
+    $this->assertTrue($this->config('email_registration.settings')->get('login_with_username'));
   }
 
 }

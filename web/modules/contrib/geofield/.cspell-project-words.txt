@@ -2,6 +2,7 @@ ewkb
 geofields
 geohash
 geohashes
+geometrycollection
 geophp
 geospatial
 plopesc

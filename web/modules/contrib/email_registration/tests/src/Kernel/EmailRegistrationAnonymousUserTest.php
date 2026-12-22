@@ -6,6 +6,8 @@ namespace Drupal\Tests\email_registration\Kernel;
 
 use Drupal\KernelTests\KernelTestBase;
 use Drupal\user\Entity\User;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * Tests that the anonymous user is never renamed on save.
@@ -15,9 +17,9 @@ use Drupal\user\Entity\User;
  * email_registration is installed used to rename it to "user", because
  * email_registration_user_presave() generated a username from the empty
  * email address.
- *
- * @group email_registration
  */
+#[Group('email_registration')]
+#[RunTestsInSeparateProcesses]
 class EmailRegistrationAnonymousUserTest extends KernelTestBase {
 
   /**

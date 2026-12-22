@@ -7,6 +7,7 @@ use Drupal\memcache\Connection\MemcachedConnection;
 use Drupal\memcache\DrupalMemcacheInterface;
 use Drupal\memcache\Logger\ErrorLogLogger;
 use Drupal\memcache\MemcacheSettings;
+use Symfony\Component\DependencyInjection\Exception\ServiceCircularReferenceException;
 
 /**
  * Defines driver base abstract class.
@@ -78,6 +79,22 @@ abstract class DriverBase implements DrupalMemcacheInterface {
    * @var bool
    */
   protected static $loggingFailure = FALSE;
+
+  /**
+   * A failure that could not be logged yet, as [message, context].
+   *
+   * @var array|null
+   *
+   * @see \Drupal\memcache\Driver\DriverBase::writeFailure()
+   */
+  protected static $deferredFailure = NULL;
+
+  /**
+   * Whether the shutdown function for a deferred failure is registered.
+   *
+   * @var bool
+   */
+  protected static $deferredFailureShutdownRegistered = FALSE;
 
   /**
    * Constructs a DriverBase object.
@@ -311,6 +328,14 @@ abstract class DriverBase implements DrupalMemcacheInterface {
       return;
     }
 
+    // A failure that happened while the logger could not be built is written
+    // now, if it can be.
+    if (static::$deferredFailure !== NULL) {
+      [$message, $context] = static::$deferredFailure;
+      static::$deferredFailure = NULL;
+      $this->writeFailure($message, $context);
+    }
+
     $debug = $this->settings->get('debug');
     $interval = 0;
     if (!$debug) {
@@ -351,18 +376,69 @@ abstract class DriverBase implements DrupalMemcacheInterface {
       $throttle = 'Further failures in this request are not logged.';
     }
 
+    $this->writeFailure('Memcache @operation failed for key @key on server(s) @servers: @reason. The site is running without this cache while the server is unreachable; the status report lists which servers are affected. ' . $throttle, [
+      '@operation' => $operation,
+      '@key' => $key === '' ? '(none)' : $key,
+      '@servers' => $servers ? implode(', ', $servers) : '(unknown)',
+      '@reason' => $reason === '' ? 'no reason reported' : $reason,
+      '@interval' => $interval,
+    ]);
+  }
+
+  /**
+   * Writes a failure to the log, or keeps it until the logger can be built.
+   *
+   * A cache bin is often read for the first time while the container is in
+   * the middle of building a service: the bootstrap bin while module_handler
+   * is constructed, for one. A logger that needs such a service, as core's
+   * syslog logger does through config.factory and config.typed, cannot be
+   * built at that point, and asking for it throws a circular reference
+   * exception that takes the whole request down. The failure is kept instead
+   * and written by the next call to logFailure(), which with a server down is
+   * rarely more than a few cache reads away. If the request ends first, it
+   * goes to the PHP error log.
+   *
+   * @param string $message
+   *   The message, with placeholders.
+   * @param array $context
+   *   The placeholder values.
+   */
+  protected function writeFailure($message, array $context) {
     static::$loggingFailure = TRUE;
     try {
-      $this->getLogger('memcache')->error('Memcache @operation failed for key @key on server(s) @servers: @reason. The site is running without this cache while the server is unreachable; the status report lists which servers are affected. ' . $throttle, [
-        '@operation' => $operation,
-        '@key' => $key === '' ? '(none)' : $key,
-        '@servers' => $servers ? implode(', ', $servers) : '(unknown)',
-        '@reason' => $reason === '' ? 'no reason reported' : $reason,
-        '@interval' => $interval,
-      ]);
+      $this->getLogger('memcache')->error($message, $context);
+    }
+    catch (ServiceCircularReferenceException) {
+      if (static::$deferredFailure !== NULL) {
+        // Only one failure is kept. This is reached with debug logging on,
+        // which logs every failure rather than the first.
+        (new ErrorLogLogger('memcache'))->error($message, $context);
+        return;
+      }
+      static::$deferredFailure = [$message, $context];
+      if (!static::$deferredFailureShutdownRegistered) {
+        static::$deferredFailureShutdownRegistered = TRUE;
+        register_shutdown_function([static::class, 'flushDeferredFailure']);
+      }
     }
     finally {
       static::$loggingFailure = FALSE;
+    }
+  }
+
+  /**
+   * Writes a failure that is still waiting for a logger to the PHP error log.
+   *
+   * Runs at the end of the request, for a failure that no later one came
+   * along to write.
+   *
+   * @internal
+   */
+  public static function flushDeferredFailure() {
+    if (static::$deferredFailure !== NULL) {
+      [$message, $context] = static::$deferredFailure;
+      static::$deferredFailure = NULL;
+      (new ErrorLogLogger('memcache'))->error($message, $context);
     }
   }
 

@@ -6,9 +6,9 @@
  */
 
 use Drupal\Core\Hook\Attribute\LegacyHook;
+use Drupal\field\FieldStorageConfigInterface;
 use Drupal\geofield\Hook\GeofieldHooks;
-use Drupal\Core\Database\Database;
-use Drupal\Core\Field\FieldTypeCategoryManagerInterface;
+use Drupal\geofield\Hook\GeofieldViewsHooks;
 
 // cspell:ignore itamair
 // Ludwig's integration for 'classmap' type phayes/geophp library.
@@ -16,6 +16,9 @@ if (\Drupal::hasService('ludwig.require_once')) {
   $ludwig_require_once = \Drupal::service('ludwig.require_once');
   $ludwig_require_once->requireOnce('itamair/geophp', 'geoPHP.inc', dirname(__FILE__));
 }
+
+// The deprecated procedural functions, kept for backwards compatibility.
+require_once __DIR__ . '/geofield.deprecated.inc';
 
 /**
  * Point feature constant.
@@ -103,51 +106,17 @@ function geofield_theme() {
 }
 
 /**
- * Returns options for radius of the Earth.
- */
-function geofield_radius_options() {
-  return [
-    'GEOFIELD_KILOMETERS' => t('Kilometers'),
-    'GEOFIELD_METERS' => t('Meters'),
-    'GEOFIELD_MILES' => t('Miles'),
-    'GEOFIELD_YARDS' => t('Yards'),
-    'GEOFIELD_FEET' => t('Feet'),
-    'GEOFIELD_NAUTICAL_MILES' => t('Nautical Miles'),
-  ];
-}
-
-/**
- * Build SQL query snippet for the haversine formula.
- *
- * @param array $options
- *   The haversine options.
- *   - origin_latitude - the origin latitude (in degrees).
- *   - origin_longitude - the origin longitude (in degrees).
- *   - earth_radius - the earth radius (see the constants at the top).
- *   - destination_latitude - the db field with the latitude.
- *   - destination_longitude - the db field with the longitude.
- *
- * @return string
- *   The generated SQL query snippet for haversine formula.
- */
-function geofield_haversine(array $options = []) {
-  $formula = '( :earth_radius * ACOS( LEAST(1, COS( RADIANS(:origin_latitude)) * COS( RADIANS(:destination_latitude) ) * COS( RADIANS(:destination_longitude) - RADIANS(:origin_longitude) ) + SIN( RADIANS(:origin_latitude) ) * SIN( RADIANS(:destination_latitude) ) ) ) )';
-
-  foreach ($options as $key => $field) {
-    if (is_numeric($field)) {
-      $formula = str_replace(':' . $key, $field, $formula);
-    }
-    else {
-      $formula = str_replace(':' . $key, Database::getConnection()->escapeField($field), $formula);
-    }
-  }
-
-  return $formula;
-}
-
-/**
  * Implements hook_field_type_category_info_alter().
  */
+#[LegacyHook]
 function geofield_field_type_category_info_alter(&$definitions) {
-  $definitions[FieldTypeCategoryManagerInterface::FALLBACK_CATEGORY]['libraries'][] = 'geofield/geofield-icon';
+  \Drupal::service(GeofieldHooks::class)->fieldTypeCategoryInfoAlter($definitions);
+}
+
+/**
+ * Implements hook_field_views_data().
+ */
+#[LegacyHook]
+function geofield_field_views_data(FieldStorageConfigInterface $field_storage) {
+  return \Drupal::service(GeofieldViewsHooks::class)->fieldViewsData($field_storage);
 }

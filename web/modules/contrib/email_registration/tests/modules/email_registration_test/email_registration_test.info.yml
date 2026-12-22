@@ -1,0 +1,10 @@
+name: 'Email Registration test'
+type: module
+description: 'Support module for Email Registration tests.'
+package: Testing
+hidden: true
+
+# Information added by Drupal.org packaging script on 2026-12-10
+version: '2.0.0-rc10'
+project: 'email_registration'
+datestamp: 1796872490

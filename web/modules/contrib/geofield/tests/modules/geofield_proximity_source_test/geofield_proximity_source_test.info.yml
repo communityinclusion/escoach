@@ -6,7 +6,7 @@ core_version_requirement: ^10.3 || ^11 || ^12
 dependencies:
   - geofield:geofield
 
-# Information added by Drupal.org packaging script on 2026-10-29
-version: '10.3.5'
+# Information added by Drupal.org packaging script on 2026-12-06
+version: '10.3.7'
 project: 'geofield'
-datestamp: 1793285506
+datestamp: 1796582212

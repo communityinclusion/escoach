@@ -1,103 +1,25 @@
 parameters:
 	ignoreErrors:
 		-
+			rawMessage: '\Drupal calls should be avoided in classes, use dependency injection instead'
+			identifier: globalDrupalDependencyInjection.useDependencyInjection
+			count: 2
+			path: src/Services/GoogleMapsService.php
+
+		-
 			rawMessage: Function svg_image_get_image_file_dimensions not found.
 			identifier: function.notFound
 			count: 1
-			path: geofield_map.module
+			path: src/Hook/GeofieldMapHooks.php
 
 		-
 			rawMessage: Function svg_image_is_file_svg not found.
 			identifier: function.notFound
 			count: 2
-			path: geofield_map.module
-
-		-
-			rawMessage: Access to an undefined property Drupal\geofield\Plugin\Field\FieldType\GeofieldItem::$value.
-			identifier: property.notFound
-			count: 1
-			path: modules/geofield_map_extras/src/Plugin/Field/FieldFormatter/GeofieldGoogleEmbedMapFormatter.php
-
-		-
-			rawMessage: Access to an undefined property Drupal\geofield_map_extras\Plugin\Field\FieldFormatter\GeofieldGoogleEmbedMapFormatter::$config.
-			identifier: property.notFound
-			count: 1
-			path: modules/geofield_map_extras/src/Plugin/Field/FieldFormatter/GeofieldGoogleEmbedMapFormatter.php
-
-		-
-			rawMessage: Access to an undefined property Drupal\geofield_map_extras\Plugin\Field\FieldFormatter\GeofieldGoogleEmbedMapFormatter::$defaultSettings.
-			identifier: property.notFound
-			count: 1
-			path: modules/geofield_map_extras/src/Plugin/Field/FieldFormatter/GeofieldGoogleEmbedMapFormatter.php
-
-		-
-			rawMessage: Access to an undefined property Drupal\geofield_map_extras\Plugin\Field\FieldFormatter\GeofieldGoogleEmbedMapFormatter::$emptyMapOptions.
-			identifier: property.notFound
-			count: 2
-			path: modules/geofield_map_extras/src/Plugin/Field/FieldFormatter/GeofieldGoogleEmbedMapFormatter.php
-
-		-
-			rawMessage: Access to an undefined property Drupal\geofield_map_extras\Plugin\Field\FieldFormatter\GeofieldGoogleEmbedMapFormatter::$entityDisplay.
-			identifier: property.notFound
-			count: 1
-			path: modules/geofield_map_extras/src/Plugin/Field/FieldFormatter/GeofieldGoogleEmbedMapFormatter.php
-
-		-
-			rawMessage: Access to an undefined property Drupal\geofield_map_extras\Plugin\Field\FieldFormatter\GeofieldGoogleEmbedMapFormatter::$entityDisplayRepository.
-			identifier: property.notFound
-			count: 1
-			path: modules/geofield_map_extras/src/Plugin/Field/FieldFormatter/GeofieldGoogleEmbedMapFormatter.php
-
-		-
-			rawMessage: Access to an undefined property Drupal\geofield_map_extras\Plugin\Field\FieldFormatter\GeofieldGoogleEmbedMapFormatter::$entityFieldManager.
-			identifier: property.notFound
-			count: 3
-			path: modules/geofield_map_extras/src/Plugin/Field/FieldFormatter/GeofieldGoogleEmbedMapFormatter.php
-
-		-
-			rawMessage: Access to an undefined property Drupal\geofield_map_extras\Plugin\Field\FieldFormatter\GeofieldGoogleEmbedMapFormatter::$entityType.
-			identifier: property.notFound
-			count: 2
-			path: modules/geofield_map_extras/src/Plugin/Field/FieldFormatter/GeofieldGoogleEmbedMapFormatter.php
-
-		-
-			rawMessage: Access to an undefined property Drupal\geofield_map_extras\Plugin\Field\FieldFormatter\GeofieldGoogleEmbedMapFormatter::$googleMapsService.
-			identifier: property.notFound
-			count: 1
-			path: modules/geofield_map_extras/src/Plugin/Field/FieldFormatter/GeofieldGoogleEmbedMapFormatter.php
-
-		-
-			rawMessage: Access to an undefined property Drupal\geofield_map_extras\Plugin\Field\FieldFormatter\GeofieldGoogleEmbedMapFormatter::$moduleHandler.
-			identifier: property.notFound
-			count: 2
-			path: modules/geofield_map_extras/src/Plugin/Field/FieldFormatter/GeofieldGoogleEmbedMapFormatter.php
-
-		-
-			rawMessage: Access to an undefined property Drupal\geofield_map_extras\Plugin\Field\FieldFormatter\GeofieldGoogleEmbedMapFormatter::$viewFields.
-			identifier: property.notFound
-			count: 1
-			path: modules/geofield_map_extras/src/Plugin/Field/FieldFormatter/GeofieldGoogleEmbedMapFormatter.php
-
-		-
-			rawMessage: 'Call to an undefined method Drupal\Core\TypedData\TraversableTypedDataInterface::getEntity().'
-			identifier: method.notFound
-			count: 1
-			path: modules/geofield_map_extras/src/Plugin/Field/FieldFormatter/GeofieldGoogleEmbedMapFormatter.php
-
-		-
-			rawMessage: 'Call to method out() on an unknown class Geometry.'
-			identifier: class.notFound
-			count: 1
-			path: modules/geofield_map_extras/src/Plugin/Field/FieldFormatter/GeofieldGoogleEmbedMapFormatter.php
+			path: src/Hook/GeofieldMapHooks.php
 
 		-
 			rawMessage: 'Call to method providersPluginsTableList() on an unknown class Drupal\geocoder\ProviderPluginManager.'
-			identifier: class.notFound
-			count: 1
-			path: modules/geofield_map_extras/src/Plugin/Field/FieldFormatter/GeofieldGoogleEmbedMapFormatter.php
-
-		-
-			rawMessage: Class Geometry not found.
 			identifier: class.notFound
 			count: 1
 			path: modules/geofield_map_extras/src/Plugin/Field/FieldFormatter/GeofieldGoogleEmbedMapFormatter.php
@@ -121,85 +43,7 @@ parameters:
 			path: modules/geofield_map_extras/src/Plugin/Field/FieldFormatter/GeofieldGoogleEmbedMapFormatter.php
 
 		-
-			rawMessage: Access to an undefined property Drupal\geofield\Plugin\Field\FieldType\GeofieldItem::$value.
-			identifier: property.notFound
-			count: 1
-			path: modules/geofield_map_extras/src/Plugin/Field/FieldFormatter/GeofieldGoogleStaticMapFormatter.php
-
-		-
-			rawMessage: Access to an undefined property Drupal\geofield_map_extras\Plugin\Field\FieldFormatter\GeofieldGoogleStaticMapFormatter::$config.
-			identifier: property.notFound
-			count: 1
-			path: modules/geofield_map_extras/src/Plugin/Field/FieldFormatter/GeofieldGoogleStaticMapFormatter.php
-
-		-
-			rawMessage: Access to an undefined property Drupal\geofield_map_extras\Plugin\Field\FieldFormatter\GeofieldGoogleStaticMapFormatter::$defaultSettings.
-			identifier: property.notFound
-			count: 1
-			path: modules/geofield_map_extras/src/Plugin/Field/FieldFormatter/GeofieldGoogleStaticMapFormatter.php
-
-		-
-			rawMessage: Access to an undefined property Drupal\geofield_map_extras\Plugin\Field\FieldFormatter\GeofieldGoogleStaticMapFormatter::$emptyMapOptions.
-			identifier: property.notFound
-			count: 2
-			path: modules/geofield_map_extras/src/Plugin/Field/FieldFormatter/GeofieldGoogleStaticMapFormatter.php
-
-		-
-			rawMessage: Access to an undefined property Drupal\geofield_map_extras\Plugin\Field\FieldFormatter\GeofieldGoogleStaticMapFormatter::$entityDisplay.
-			identifier: property.notFound
-			count: 1
-			path: modules/geofield_map_extras/src/Plugin/Field/FieldFormatter/GeofieldGoogleStaticMapFormatter.php
-
-		-
-			rawMessage: Access to an undefined property Drupal\geofield_map_extras\Plugin\Field\FieldFormatter\GeofieldGoogleStaticMapFormatter::$entityDisplayRepository.
-			identifier: property.notFound
-			count: 1
-			path: modules/geofield_map_extras/src/Plugin/Field/FieldFormatter/GeofieldGoogleStaticMapFormatter.php
-
-		-
-			rawMessage: Access to an undefined property Drupal\geofield_map_extras\Plugin\Field\FieldFormatter\GeofieldGoogleStaticMapFormatter::$entityFieldManager.
-			identifier: property.notFound
-			count: 3
-			path: modules/geofield_map_extras/src/Plugin/Field/FieldFormatter/GeofieldGoogleStaticMapFormatter.php
-
-		-
-			rawMessage: Access to an undefined property Drupal\geofield_map_extras\Plugin\Field\FieldFormatter\GeofieldGoogleStaticMapFormatter::$entityType.
-			identifier: property.notFound
-			count: 2
-			path: modules/geofield_map_extras/src/Plugin/Field/FieldFormatter/GeofieldGoogleStaticMapFormatter.php
-
-		-
-			rawMessage: Access to an undefined property Drupal\geofield_map_extras\Plugin\Field\FieldFormatter\GeofieldGoogleStaticMapFormatter::$googleMapsService.
-			identifier: property.notFound
-			count: 1
-			path: modules/geofield_map_extras/src/Plugin/Field/FieldFormatter/GeofieldGoogleStaticMapFormatter.php
-
-		-
-			rawMessage: Access to an undefined property Drupal\geofield_map_extras\Plugin\Field\FieldFormatter\GeofieldGoogleStaticMapFormatter::$moduleHandler.
-			identifier: property.notFound
-			count: 2
-			path: modules/geofield_map_extras/src/Plugin/Field/FieldFormatter/GeofieldGoogleStaticMapFormatter.php
-
-		-
-			rawMessage: Access to an undefined property Drupal\geofield_map_extras\Plugin\Field\FieldFormatter\GeofieldGoogleStaticMapFormatter::$viewFields.
-			identifier: property.notFound
-			count: 1
-			path: modules/geofield_map_extras/src/Plugin/Field/FieldFormatter/GeofieldGoogleStaticMapFormatter.php
-
-		-
-			rawMessage: 'Call to method out() on an unknown class Geometry.'
-			identifier: class.notFound
-			count: 1
-			path: modules/geofield_map_extras/src/Plugin/Field/FieldFormatter/GeofieldGoogleStaticMapFormatter.php
-
-		-
 			rawMessage: 'Call to method providersPluginsTableList() on an unknown class Drupal\geocoder\ProviderPluginManager.'
-			identifier: class.notFound
-			count: 1
-			path: modules/geofield_map_extras/src/Plugin/Field/FieldFormatter/GeofieldGoogleStaticMapFormatter.php
-
-		-
-			rawMessage: Class Geometry not found.
 			identifier: class.notFound
 			count: 1
 			path: modules/geofield_map_extras/src/Plugin/Field/FieldFormatter/GeofieldGoogleStaticMapFormatter.php
@@ -235,30 +79,6 @@ parameters:
 			path: src/Plugin/Block/GeofieldMapLegend.php
 
 		-
-			rawMessage: Access to an undefined property Drupal\geofield\Plugin\Field\FieldType\GeofieldItem::$value.
-			identifier: property.notFound
-			count: 1
-			path: src/Plugin/Field/FieldFormatter/GeofieldGoogleMapFormatter.php
-
-		-
-			rawMessage: Access to an undefined property Drupal\geofield_map\Plugin\Field\FieldFormatter\GeofieldGoogleMapFormatter::$entityDisplay.
-			identifier: property.notFound
-			count: 1
-			path: src/Plugin/Field/FieldFormatter/GeofieldGoogleMapFormatter.php
-
-		-
-			rawMessage: Access to an undefined property Drupal\geofield_map\Plugin\Field\FieldFormatter\GeofieldGoogleMapFormatter::$entityType.
-			identifier: property.notFound
-			count: 2
-			path: src/Plugin/Field/FieldFormatter/GeofieldGoogleMapFormatter.php
-
-		-
-			rawMessage: Access to an undefined property Drupal\geofield_map\Plugin\Field\FieldFormatter\GeofieldGoogleMapFormatter::$viewFields.
-			identifier: property.notFound
-			count: 1
-			path: src/Plugin/Field/FieldFormatter/GeofieldGoogleMapFormatter.php
-
-		-
 			rawMessage: 'Call to an undefined method Drupal\Core\TypedData\TranslatableInterface::bundle().'
 			identifier: method.notFound
 			count: 1
@@ -283,19 +103,7 @@ parameters:
 			path: src/Plugin/Field/FieldFormatter/GeofieldGoogleMapFormatter.php
 
 		-
-			rawMessage: 'Call to method out() on an unknown class Geometry.'
-			identifier: class.notFound
-			count: 1
-			path: src/Plugin/Field/FieldFormatter/GeofieldGoogleMapFormatter.php
-
-		-
 			rawMessage: 'Call to method providersPluginsTableList() on an unknown class Drupal\geocoder\ProviderPluginManager.'
-			identifier: class.notFound
-			count: 1
-			path: src/Plugin/Field/FieldFormatter/GeofieldGoogleMapFormatter.php
-
-		-
-			rawMessage: Class Geometry not found.
 			identifier: class.notFound
 			count: 1
 			path: src/Plugin/Field/FieldFormatter/GeofieldGoogleMapFormatter.php
@@ -325,67 +133,7 @@ parameters:
 			path: src/Plugin/Field/FieldFormatter/GeofieldGoogleMapFormatter.php
 
 		-
-			rawMessage: Access to an undefined property Drupal\geofield\Plugin\Field\FieldType\GeofieldItem::$value.
-			identifier: property.notFound
-			count: 1
-			path: src/Plugin/Field/FieldWidget/GeofieldMapWidget.php
-
-		-
-			rawMessage: Access to an undefined property Drupal\geofield_map\Plugin\Field\FieldWidget\GeofieldMapWidget::$defaultSettings.
-			identifier: property.notFound
-			count: 1
-			path: src/Plugin/Field/FieldWidget/GeofieldMapWidget.php
-
-		-
-			rawMessage: Access to an undefined property Drupal\geofield_map\Plugin\Field\FieldWidget\GeofieldMapWidget::$emptyMapOptions.
-			identifier: property.notFound
-			count: 2
-			path: src/Plugin/Field/FieldWidget/GeofieldMapWidget.php
-
-		-
-			rawMessage: Access to an undefined property Drupal\geofield_map\Plugin\Field\FieldWidget\GeofieldMapWidget::$entityDisplay.
-			identifier: property.notFound
-			count: 1
-			path: src/Plugin/Field/FieldWidget/GeofieldMapWidget.php
-
-		-
-			rawMessage: Access to an undefined property Drupal\geofield_map\Plugin\Field\FieldWidget\GeofieldMapWidget::$entityDisplayRepository.
-			identifier: property.notFound
-			count: 1
-			path: src/Plugin/Field/FieldWidget/GeofieldMapWidget.php
-
-		-
-			rawMessage: Access to an undefined property Drupal\geofield_map\Plugin\Field\FieldWidget\GeofieldMapWidget::$entityType.
-			identifier: property.notFound
-			count: 2
-			path: src/Plugin/Field/FieldWidget/GeofieldMapWidget.php
-
-		-
-			rawMessage: Access to an undefined property Drupal\geofield_map\Plugin\Field\FieldWidget\GeofieldMapWidget::$googleMapsService.
-			identifier: property.notFound
-			count: 1
-			path: src/Plugin/Field/FieldWidget/GeofieldMapWidget.php
-
-		-
-			rawMessage: Access to an undefined property Drupal\geofield_map\Plugin\Field\FieldWidget\GeofieldMapWidget::$viewFields.
-			identifier: property.notFound
-			count: 1
-			path: src/Plugin/Field/FieldWidget/GeofieldMapWidget.php
-
-		-
-			rawMessage: 'Call to method out() on an unknown class Geometry.'
-			identifier: class.notFound
-			count: 1
-			path: src/Plugin/Field/FieldWidget/GeofieldMapWidget.php
-
-		-
 			rawMessage: 'Call to method providersPluginsTableList() on an unknown class Drupal\geocoder\ProviderPluginManager.'
-			identifier: class.notFound
-			count: 1
-			path: src/Plugin/Field/FieldWidget/GeofieldMapWidget.php
-
-		-
-			rawMessage: Class Geometry not found.
 			identifier: class.notFound
 			count: 1
 			path: src/Plugin/Field/FieldWidget/GeofieldMapWidget.php
@@ -457,18 +205,6 @@ parameters:
 			path: src/Plugin/GeofieldMapThemer/TaxonomyTermThemerUrl.php
 
 		-
-			rawMessage: Access to an undefined property Drupal\geofield\Plugin\Field\FieldType\GeofieldItem::$value.
-			identifier: property.notFound
-			count: 1
-			path: src/Plugin/views/style/GeofieldGoogleMapViewStyle.php
-
-		-
-			rawMessage: Access to an undefined property Drupal\geofield_map\Plugin\views\style\GeofieldGoogleMapViewStyle::$entityDisplayRepository.
-			identifier: property.notFound
-			count: 1
-			path: src/Plugin/views/style/GeofieldGoogleMapViewStyle.php
-
-		-
 			rawMessage: 'Call to an undefined method Drupal\Core\Entity\EntityDisplayRepositoryInterface::executeInRenderContext().'
 			identifier: method.notFound
 			count: 1
@@ -476,12 +212,6 @@ parameters:
 
 		-
 			rawMessage: 'Call to method getEntityTypeId() on an unknown class Drupal\search_api\Datasource\DatasourceInterface.'
-			identifier: class.notFound
-			count: 1
-			path: src/Plugin/views/style/GeofieldGoogleMapViewStyle.php
-
-		-
-			rawMessage: 'Call to method out() on an unknown class Geometry.'
 			identifier: class.notFound
 			count: 1
 			path: src/Plugin/views/style/GeofieldGoogleMapViewStyle.php
@@ -500,12 +230,6 @@ parameters:
 
 		-
 			rawMessage: Class Drupal\search_api\Datasource\DatasourceInterface not found.
-			identifier: class.notFound
-			count: 1
-			path: src/Plugin/views/style/GeofieldGoogleMapViewStyle.php
-
-		-
-			rawMessage: Class Geometry not found.
 			identifier: class.notFound
 			count: 1
 			path: src/Plugin/views/style/GeofieldGoogleMapViewStyle.php

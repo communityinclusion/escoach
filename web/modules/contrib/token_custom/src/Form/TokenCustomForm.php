@@ -17,20 +17,6 @@ use Symfony\Component\DependencyInjection\ContainerInterface;
 class TokenCustomForm extends ContentEntityForm {
 
   /**
-   * The custom token storage.
-   *
-   * @var \Drupal\Core\Entity\EntityStorageInterface
-   */
-  protected $tokenCustomStorage;
-
-  /**
-   * The custom token type storage.
-   *
-   * @var \Drupal\Core\Entity\EntityStorageInterface
-   */
-  protected $tokenCustomTypeStorage;
-
-  /**
    * The custom token entity.
    *
    * @var \Drupal\token_custom\TokenCustomInterface
@@ -51,8 +37,7 @@ class TokenCustomForm extends ContentEntityForm {
    */
   public function __construct(EntityRepositoryInterface $entity_repository, EntityTypeBundleInfoInterface $entity_type_bundle_info, TimeInterface $time, EntityTypeManagerInterface $entity_type_manager) {
     parent::__construct($entity_repository, $entity_type_bundle_info, $time);
-    $this->tokenCustomStorage = $entity_type_manager->getStorage('token_custom');
-    $this->tokenCustomTypeStorage = $entity_type_manager->getStorage('token_custom_type');
+    $this->entityTypeManager = $entity_type_manager;
   }
 
   /**
@@ -121,14 +106,13 @@ class TokenCustomForm extends ContentEntityForm {
 
     $insert = $token->isNew();
     $status = $token->save();
-    token_clear_cache();
 
     $context = [
       '@type' => $token->bundle(),
       '%info' => $token->label(),
     ];
     $logger = $this->logger('token_custom');
-    $token_type = $this->tokenCustomTypeStorage->load($token->bundle());
+    $token_type = $this->entityTypeManager->getStorage('token_custom_type')->load($token->bundle());
     $t_args = [
       '@type' => $token_type->label(),
       '%info' => $token->label(),

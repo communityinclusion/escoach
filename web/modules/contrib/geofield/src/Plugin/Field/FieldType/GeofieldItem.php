@@ -38,9 +38,26 @@ class GeofieldItem extends FieldItemBase {
   /**
    * The Geofield Geometry.
    *
+   * Typed as object, see \Drupal\geofield\GeoPHP\GeoPHPInterface::load().
+   *
    * @var \Geometry|null
    */
-  protected ?\Geometry $geometry;
+  protected ?object $geometry;
+
+  /**
+   * The properties computed from the geometry in the value property.
+   */
+  protected const COMPUTED_PROPERTIES = [
+    'geo_type',
+    'lat',
+    'lon',
+    'left',
+    'top',
+    'right',
+    'bottom',
+    'geohash',
+    'latlon',
+  ];
 
   /**
    * {@inheritdoc}
@@ -234,7 +251,10 @@ class GeofieldItem extends FieldItemBase {
       // (https://www.drupal.org/node/2053415).
       $geo_php_wrapper = \Drupal::service('geofield.geophp');
       $this->geometry = $geo_php_wrapper->load($value);
-      return $this->geometry instanceof \Geometry ? $this->geometry->isEmpty() : TRUE;
+      // An unreadable value is not empty: it holds data that the GeoType
+      // constraint must report. Treating it as empty would skip validation
+      // and let filterEmptyItems() drop it on save.
+      return $this->geometry !== NULL && $this->geometry->isEmpty();
     }
     return TRUE;
   }
@@ -248,6 +268,18 @@ class GeofieldItem extends FieldItemBase {
   }
 
   /**
+   * {@inheritdoc}
+   */
+  public function onChange($property_name, $notify = TRUE) {
+    // Keep the computed properties in step when only the value is changed,
+    // as in $item->value = '...'.
+    if ($property_name === 'value') {
+      $this->populateComputedValues();
+    }
+    parent::onChange($property_name, $notify);
+  }
+
+  /**
    * Populates computed variables.
    */
   protected function populateComputedValues() {
@@ -256,7 +288,8 @@ class GeofieldItem extends FieldItemBase {
     // As passing null to parameter #2 ($data) of type string is deprecated in
     // fwrite() of geoPHP::detectFormat()
     // @see https://php.watch/versions/8.1/internal-func-non-nullable-null-deprecation
-    if (!$this->isEmpty()) {
+    // A value geoPHP cannot read is kept but has nothing to compute from.
+    if (!$this->isEmpty() && $this->geometry !== NULL) {
       /** @var \Point $centroid */
       $centroid = $this->geometry->getCentroid();
       $bounding = $this->geometry->getBBox();
@@ -270,6 +303,13 @@ class GeofieldItem extends FieldItemBase {
       $this->bottom = $bounding['miny'];
       $this->geohash = substr($this->geometry->out('geohash'), 0, GEOFIELD_GEOHASH_LENGTH);
       $this->latlon = $centroid->getY() . ',' . $centroid->getX();
+    }
+    else {
+      // An empty or unreadable value has nothing to compute from: clear the
+      // computed properties so they don't keep a previous geometry's values.
+      foreach (static::COMPUTED_PROPERTIES as $property) {
+        $this->set($property, NULL, FALSE);
+      }
     }
   }
 

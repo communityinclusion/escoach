@@ -1,0 +1,4 @@
+services:
+  Drupal\geofield_map_extras\Hook\GeofieldMapExtrasHooks:
+    class: Drupal\geofield_map_extras\Hook\GeofieldMapExtrasHooks
+    autowire: true

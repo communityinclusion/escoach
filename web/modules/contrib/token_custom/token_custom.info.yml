@@ -9,7 +9,7 @@ dependencies:
   - drupal:text
   - token:token
 
-# Information added by Drupal.org packaging script on 2025-09-30
-version: '8.x-1.0'
+# Information added by Drupal.org packaging script on 2026-12-09
+version: '8.x-1.1'
 project: 'token_custom'
-datestamp: 1759224577
+datestamp: 1796808903

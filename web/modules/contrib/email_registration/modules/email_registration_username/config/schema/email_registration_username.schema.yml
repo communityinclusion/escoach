@@ -1,10 +1,19 @@
 email_registration_username.settings:
   type: config_object
   label: 'Email registration username config'
+  constraints:
+    FullyValidatable: ~
+    EmailRegistrationUsernameCustomDisplayNameRequired: []
   mapping:
     username_display_override_mode:
       type: string
       label: 'Username Display Override Mode'
+      constraints:
+        Choice:
+          choices:
+            - disabled
+            - email_registration
+            - custom
     username_display_custom:
       type: label
       label: 'Username display custom'

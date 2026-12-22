@@ -45,6 +45,9 @@ class GeofieldMapAjaxPopupController extends ControllerBase {
 
   /**
    * {@inheritdoc}
+   *
+   * @return static
+   *   A new instance of the controller.
    */
   public static function create(ContainerInterface $container) {
     return new static(

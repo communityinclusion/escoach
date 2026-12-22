@@ -25,6 +25,19 @@ class EntityFinderTest extends TamperPluginTestBase {
   /**
    * {@inheritdoc}
    */
+  public function setUp(): void {
+    parent::setUp();
+
+    if (version_compare(\Drupal::VERSION, '11.5.0', '>=')) {
+      // This test uses the text_with_summary field type which was moved to a
+      // new module text_with_summary in Drupal 11.5.0.
+      $this->container->get('module_installer')->install(['text_with_summary']);
+    }
+  }
+
+  /**
+   * {@inheritdoc}
+   */
   public static function formDataProvider(): array {
     return [
       'no values' => [

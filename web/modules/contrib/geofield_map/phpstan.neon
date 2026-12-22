@@ -7,6 +7,8 @@ parameters:
   level: 2
   paths:
     - .
+  bootstrapFiles:
+    - phpstan-bootstrap.php
   reportUnmatchedIgnoredErrors: false
   ignoreErrors:
     # new static() is a best practice in Drupal, so we cannot fix that.

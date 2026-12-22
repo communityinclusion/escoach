@@ -316,6 +316,9 @@ abstract class MapThemerBase extends PluginBase implements MapThemerInterface, C
 
   /**
    * {@inheritdoc}
+   *
+   * @return static
+   *   A new instance of the plugin.
    */
   public static function create(ContainerInterface $container, array $configuration, $plugin_id, $plugin_definition) {
     return new static(

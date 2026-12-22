@@ -12,8 +12,23 @@ parameters:
 
 		-
 			rawMessage: '\Drupal calls should be avoided in classes, use dependency injection instead'
-			count: 1
+			count: 2
 			path: src/Plugin/GeofieldProximitySourceBase.php
+
+		-
+			rawMessage: '\Drupal calls should be avoided in classes, use dependency injection instead'
+			count: 1
+			path: src/Plugin/GeofieldProximitySourceManager.php
+
+		-
+			rawMessage: '\Drupal calls should be avoided in classes, use dependency injection instead'
+			count: 1
+			path: src/Plugin/views/argument/GeofieldProximityArgument.php
+
+		-
+			rawMessage: '\Drupal calls should be avoided in classes, use dependency injection instead'
+			count: 1
+			path: src/Plugin/views/filter/GeofieldProximityFilter.php
 
 		-
 			rawMessage: '''

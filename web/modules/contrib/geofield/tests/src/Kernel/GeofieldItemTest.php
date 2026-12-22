@@ -96,6 +96,86 @@ class GeofieldItemTest extends FieldKernelTestBase {
   }
 
   /**
+   * Tests that a value geoPHP cannot read survives a save.
+   */
+  public function testUnreadableValueIsKept() {
+    $this->createField('entity_test');
+
+    $entity = EntityTest::create(['name' => $this->randomMachineName()]);
+    $entity->geofield_field->value = 'POINT (40 -A)';
+    $this->assertFalse($entity->geofield_field->isEmpty());
+
+    // The GeoType constraint sees the value, so validation reports it.
+    $violations = $entity->validate();
+    $this->assertCount(1, $violations);
+    $this->assertSame('geofield_field.0.value', $violations[0]->getPropertyPath());
+
+    // A save that skips validation keeps the value rather than dropping it.
+    $entity->save();
+    $entity = EntityTest::load($entity->id());
+    $this->assertSame('POINT (40 -A)', $entity->geofield_field->value);
+    $this->assertNull($entity->geofield_field->lat);
+
+    // So does a later save that changes something else.
+    $entity->name->value = $this->randomMachineName();
+    $entity->save();
+    $entity = EntityTest::load($entity->id());
+    $this->assertSame('POINT (40 -A)', $entity->geofield_field->value);
+  }
+
+  /**
+   * Tests that computed values follow the value, readable or not.
+   */
+  public function testComputedValuesFollowValue() {
+    $this->createField('entity_test');
+    $entity = EntityTest::create(['name' => $this->randomMachineName()]);
+    $entity->geofield_field->value = 'POINT (40 -3)';
+    $this->assertEquals(-3, $entity->geofield_field->lat);
+
+    // A readable change through the property updates the computed values.
+    $entity->geofield_field->value = 'POINT (10 20)';
+    $this->assertEquals(20, $entity->geofield_field->lat);
+    $this->assertEquals(10, $entity->geofield_field->lon);
+    $entity->save();
+
+    // An unreadable value clears them, across a save too.
+    $entity->geofield_field->value = 'POINT (40 -A)';
+    $this->assertNull($entity->geofield_field->lat);
+    $this->assertNull($entity->geofield_field->geohash);
+    $this->assertNull($entity->geofield_field->geo_type);
+    $entity->save();
+    $entity = EntityTest::load($entity->id());
+    $this->assertSame('POINT (40 -A)', $entity->geofield_field->value);
+    $this->assertNull($entity->geofield_field->lat);
+
+    // Stale computed values passed in with an unreadable value are dropped.
+    $entity->geofield_field->setValue([
+      'value' => 'POINT (40 -A)',
+      'lat' => 10,
+      'lon' => 20,
+    ]);
+    $this->assertNull($entity->geofield_field->lat);
+    $this->assertNull($entity->geofield_field->lon);
+  }
+
+  /**
+   * Tests which values count as empty.
+   */
+  public function testIsEmpty() {
+    $this->createField('entity_test');
+    $entity = EntityTest::create();
+
+    foreach (['', 'POINT EMPTY', 'GEOMETRYCOLLECTION EMPTY'] as $value) {
+      $entity->geofield_field->value = $value;
+      $this->assertTrue($entity->geofield_field[0]->isEmpty(), $value);
+    }
+    foreach (['POINT (1 2)', 'POINT (40 -A)', 'POAINT (40 -3)'] as $value) {
+      $entity->geofield_field->value = $value;
+      $this->assertFalse($entity->geofield_field[0]->isEmpty(), $value);
+    }
+  }
+
+  /**
    * Creates a geofield field storage and field.
    *
    * @param string $entity_type

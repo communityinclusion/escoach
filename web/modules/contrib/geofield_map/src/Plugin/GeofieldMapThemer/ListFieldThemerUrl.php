@@ -2,6 +2,8 @@
 
 namespace Drupal\geofield_map\Plugin\GeofieldMapThemer;
 
+use Drupal\Component\Utility\DeprecationHelper;
+use Drupal\Core\Field\FieldStorageDefinitionInterface;
 use Drupal\Core\StringTranslation\TranslatableMarkup;
 use Drupal\geofield_map\Attribute\MapThemer;
 use Drupal\geofield_map\MapThemerBase;
@@ -48,6 +50,18 @@ use Drupal\Core\Ajax\ReplaceCommand;
   ],
 )]
 class ListFieldThemerUrl extends MapThemerBase {
+
+  /**
+   * The service id of the options allowed values service (Drupal 11.5+).
+   */
+  const OPTIONS_ALLOWED_VALUES_SERVICE = 'Drupal\\options\\OptionsAllowedValuesInterface';
+
+  /**
+   * The options allowed values service, when available (Drupal 11.5+).
+   *
+   * @var object|null
+   */
+  protected $optionsAllowedValues;
 
   /**
    * The config factory service.
@@ -103,9 +117,12 @@ class ListFieldThemerUrl extends MapThemerBase {
 
   /**
    * {@inheritdoc}
+   *
+   * @return static
+   *   A new instance of the plugin.
    */
   public static function create(ContainerInterface $container, array $configuration, $plugin_id, $plugin_definition) {
-    return new static(
+    $instance = new static(
       $configuration,
       $plugin_id,
       $plugin_definition,
@@ -116,6 +133,11 @@ class ListFieldThemerUrl extends MapThemerBase {
       $container->get('geofield_map.marker_icon'),
       $container->get('entity_type.bundle.info')
     );
+    // The options allowed values service only exists from Drupal 11.5.
+    if ($container->has(self::OPTIONS_ALLOWED_VALUES_SERVICE)) {
+      $instance->optionsAllowedValues = $container->get(self::OPTIONS_ALLOWED_VALUES_SERVICE);
+    }
+    return $instance;
   }
 
   /**
@@ -146,7 +168,7 @@ class ListFieldThemerUrl extends MapThemerBase {
         ])
         && $field_storage_definitions[$field_id]->getCardinality() == 1
       ) {
-        $list_fields[$field_id] = ['options' => options_allowed_values($field_storage_definitions[$field_id])];
+        $list_fields[$field_id] = ['options' => $this->getAllowedValues($field_storage_definitions[$field_id])];
       }
     }
 
@@ -370,6 +392,26 @@ class ListFieldThemerUrl extends MapThemerBase {
       $form['options']['style_options']['map_marker_and_infowindow']['theming']['geofieldmap_list_fields_url']['values']
     ));
     return $response;
+  }
+
+  /**
+   * Returns the allowed values of a List (Options) field storage.
+   *
+   * @param \Drupal\Core\Field\FieldStorageDefinitionInterface $field_storage
+   *   The List field storage definition.
+   *
+   * @return array
+   *   The allowed values, keyed by the stored value.
+   */
+  protected function getAllowedValues(FieldStorageDefinitionInterface $field_storage): array {
+    // options_allowed_values() is deprecated in drupal:11.5.0, in favour of
+    // the \Drupal\options\OptionsAllowedValuesInterface service.
+    return DeprecationHelper::backwardsCompatibleCall(
+      \Drupal::VERSION,
+      '11.5',
+      fn () => $this->optionsAllowedValues->getAllowedValues($field_storage),
+      fn () => options_allowed_values($field_storage),
+    );
   }
 
 }

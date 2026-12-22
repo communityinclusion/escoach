@@ -33,6 +33,9 @@ class GeofieldMapSettingsForm extends ConfigFormBase {
 
   /**
    * {@inheritdoc}
+   *
+   * @return static
+   *   A new instance of the form.
    */
   public static function create(ContainerInterface $container) {
     $instance = parent::create($container);
@@ -43,6 +46,9 @@ class GeofieldMapSettingsForm extends ConfigFormBase {
 
   /**
    * {@inheritdoc}
+   *
+   * @return array
+   *   The form structure.
    */
   public function buildForm(array $form, FormStateInterface $form_state) {
     $config = $this->configFactory->get('geofield_map.settings');
@@ -194,6 +200,9 @@ Hint: To accomplish configuration sync management among your different deploymen
 
   /**
    * {@inheritdoc}
+   *
+   * @return string
+   *   The unique string identifying the form.
    */
   public function getFormId() {
     return 'geofield_map_settings';
@@ -201,6 +210,9 @@ Hint: To accomplish configuration sync management among your different deploymen
 
   /**
    * {@inheritdoc}
+   *
+   * @return array
+   *   The names of the configuration objects that the form edits.
    */
   protected function getEditableConfigNames() {
     return [

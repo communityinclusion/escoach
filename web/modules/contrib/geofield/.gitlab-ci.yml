@@ -34,6 +34,8 @@ variables:
   OPT_IN_TEST_PREVIOUS_MINOR: '1'
   OPT_IN_TEST_NEXT_MINOR: '1'
   OPT_IN_TEST_NEXT_MAJOR: '1'
+  # Run the Drupal 12 (next major) jobs automatically, instead of manually.
+  _AUTORUN_NEXT_MAJOR: 'all'
 
 # todo: Remove after Drupal 12 compatible feeds module is released.
 composer (next major):

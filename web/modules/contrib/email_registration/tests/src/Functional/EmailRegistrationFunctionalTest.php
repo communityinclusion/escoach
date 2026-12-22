@@ -4,20 +4,24 @@ declare(strict_types=1);
 
 namespace Drupal\Tests\email_registration\Functional;
 
+use Drupal\Core\Url;
+use Drupal\email_registration\UsernameCleaner;
 use Drupal\user\Entity\User;
 use Drupal\user\UserInterface;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * Tests the email registration module.
- *
- * @group email_registration
  */
+#[Group('email_registration')]
+#[RunTestsInSeparateProcesses]
 class EmailRegistrationFunctionalTest extends EmailRegistrationFunctionalTestBase {
 
   /**
    * Tests if installing the module, won't break the site.
    */
-  public function testInstallation() {
+  public function testInstallation(): void {
     $session = $this->assertSession();
     $this->drupalGet('<front>');
     // Ensure the status code is success:
@@ -29,7 +33,7 @@ class EmailRegistrationFunctionalTest extends EmailRegistrationFunctionalTestBas
   /**
    * Tests if uninstalling the module, won't break the site.
    */
-  public function testUninstallation() {
+  public function testUninstallation(): void {
     $this->drupalLogin($this->adminUser);
     // Go to uninstallation page an uninstall email_registration_username:
     $session = $this->assertSession();
@@ -54,7 +58,7 @@ class EmailRegistrationFunctionalTest extends EmailRegistrationFunctionalTestBas
   /**
    * Test the error message when a blocked user tries to login.
    */
-  public function testBlockedUserLogin() {
+  public function testBlockedUserLogin(): void {
     $user_config = $this->container->get('config.factory')->getEditable('user.settings');
     $email_registration_config = $this->container->get('config.factory')->getEditable('email_registration.settings');
     $user_config
@@ -77,9 +81,90 @@ class EmailRegistrationFunctionalTest extends EmailRegistrationFunctionalTestBas
   }
 
   /**
+   * Tests login form error messages with and without username login.
+   */
+  public function testLoginErrorMessages(): void {
+    $email_registration_config = $this->container->get('config.factory')->getEditable('email_registration.settings');
+    $user = $this->drupalCreateUser();
+    $mail = $user->getEmail();
+    $name = $user->getAccountName();
+
+    // Username login disabled.
+    $email_registration_config->set('login_with_username', FALSE)->save();
+    $this->drupalGet('user/login');
+    $this->submitForm(['name' => 'unknown@example.com', 'pass' => 'wrong-pass'], 'Log in');
+    $this->assertSession()->pageTextContains('Unrecognized email address or password. Forgot your password?');
+    $this->drupalGet('user/login');
+    $this->submitForm(['name' => $mail, 'pass' => 'wrong-pass'], 'Log in');
+    $this->assertSession()->pageTextContains('Unrecognized email address or password. Forgot your password?');
+    // The password reset link must not expose the entered email address.
+    $this->assertSession()->linkByHrefExists(Url::fromRoute('user.pass')->toString());
+    $this->assertSession()->responseNotContains('user/password?name=');
+
+    // Username login enabled.
+    $email_registration_config->set('login_with_username', TRUE)->save();
+    $this->drupalGet('user/login');
+    $this->submitForm(['name' => $name, 'pass' => 'wrong-pass'], 'Log in');
+    $this->assertSession()->pageTextContains('Unrecognized email address, username, or password. Forgot your password?');
+
+    // Blocked user with username login enabled.
+    $user->block()->save();
+    $this->drupalGet('user/login');
+    $this->submitForm(['name' => $name, 'pass' => $user->passRaw], 'Log in');
+    $this->assertSession()->pageTextContains('The account ' . $name . ' has not been activated or is blocked.');
+  }
+
+  /**
+   * Tests login form with whitespace around the email address or username.
+   */
+  public function testLoginTrimsWhitespace(): void {
+    $email_registration_config = $this->container->get('config.factory')->getEditable('email_registration.settings');
+    $user = $this->drupalCreateUser();
+
+    // Username login disabled: the name field is an email field.
+    $email_registration_config->set('login_with_username', FALSE)->save();
+    $this->drupalGet('user/login');
+    $this->submitForm(['name' => ' ' . $user->getEmail() . ' ', 'pass' => $user->passRaw], 'Log in');
+    $this->assertSession()->addressEquals('user/' . $user->id());
+    $this->drupalLogout();
+
+    // Username login enabled: the name field is a textfield, which core does
+    // not trim.
+    $email_registration_config->set('login_with_username', TRUE)->save();
+    $this->drupalGet('user/login');
+    $this->submitForm(['name' => ' ' . $user->getEmail() . ' ', 'pass' => $user->passRaw], 'Log in');
+    $this->assertSession()->addressEquals('user/' . $user->id());
+    $this->drupalLogout();
+
+    $this->drupalGet('user/login');
+    $this->submitForm(['name' => ' ' . $user->getAccountName() . ' ', 'pass' => $user->passRaw], 'Log in');
+    $this->assertSession()->addressEquals('user/' . $user->id());
+  }
+
+  /**
+   * Tests per-account flood control for login with an email address.
+   */
+  public function testLoginFloodControl(): void {
+    $this->config('user.flood')->set('user_limit', 3)->save();
+    $user = $this->drupalCreateUser();
+
+    for ($i = 0; $i < 3; $i++) {
+      $this->drupalGet('user/login');
+      $this->submitForm(['name' => $user->getEmail(), 'pass' => 'wrong-pass'], 'Log in');
+      $this->assertSession()->pageTextContains('Unrecognized email address or password.');
+    }
+
+    // The limit applies even with the correct password.
+    $this->drupalGet('user/login');
+    $this->submitForm(['name' => $user->getEmail(), 'pass' => $user->passRaw], 'Log in');
+    $this->assertSession()->statusCodeEquals(403);
+    $this->assertSession()->pageTextContains('There have been more than 3 failed login attempts for this account.');
+  }
+
+  /**
    * Test various behaviors for anonymous users.
    */
-  public function testRegistration() {
+  public function testRegistration(): void {
     $user_config = $this->container->get('config.factory')->getEditable('user.settings');
     $email_registration_config = $this->container->get('config.factory')->getEditable('email_registration.settings');
     $user_config
@@ -122,8 +207,9 @@ class EmailRegistrationFunctionalTest extends EmailRegistrationFunctionalTestBas
     ];
     $this->submitForm($login, 'Log in');
     // When login_with_username is false, a user cannot login with just their
-    // username.
-    $this->assertSession()->responseContains('Unrecognized email address or password.');
+    // username. The name field is an email field, so core rejects the value.
+    $this->assertSession()->pageTextContains('The email address ' . $name . ' is not valid.');
+    $this->assertSession()->responseNotContains('<title>' . $name . ' | Drupal</title>');
 
     // Set login_with_username to TRUE and try to login with just username.
     $email_registration_config->set('login_with_username', TRUE)->save();
@@ -151,7 +237,7 @@ class EmailRegistrationFunctionalTest extends EmailRegistrationFunctionalTestBas
     // User properly created, immediately logged in.
     $this->assertSession()->responseContains('Registration successful. You are now logged in.');
 
-    // Test email_registration_unique_username().
+    // Test UsernameCleaner::makeUnique().
     $this->drupalLogout();
     $user_config
       ->set('verify_mail', FALSE)
@@ -161,7 +247,7 @@ class EmailRegistrationFunctionalTest extends EmailRegistrationFunctionalTestBas
     $pass = $this->randomString(10);
 
     $this->createUser([], $name);
-    $next_unique_name = email_registration_unique_username($name);
+    $next_unique_name = \Drupal::service(UsernameCleaner::class)->makeUnique($name);
 
     $register = [
       'mail' => $name . '@example2.com',
@@ -170,7 +256,8 @@ class EmailRegistrationFunctionalTest extends EmailRegistrationFunctionalTestBas
     ];
     $this->drupalGet('/user/register');
     $this->submitForm($register, 'Create new account');
-    $account = user_load_by_mail($register['mail']);
+    $users = \Drupal::entityTypeManager()->getStorage('user')->loadByProperties(['mail' => $register['mail']]);
+    $account = $users ? reset($users) : NULL;
     $this->assertSame($next_unique_name, $account->getAccountName());
     $this->drupalLogout();
 
@@ -189,12 +276,11 @@ class EmailRegistrationFunctionalTest extends EmailRegistrationFunctionalTestBas
   /**
    * Test the "change own username" permission and user edit save.
    */
-  public function testUsernamePermissions() {
+  public function testUsernamePermissions(): void {
     // Set login_with_username to TRUE for $this->>drupalLogin.
     $this->container->get('config.factory')
       ->getEditable('email_registration.settings')
-      ->set('login_with_username', TRUE)
-      ->save(TRUE);
+      ->set('login_with_username', TRUE)->save();
 
     $user = $this->createUser(['change own username']);
     $this->drupalLogin($user);
@@ -219,7 +305,7 @@ class EmailRegistrationFunctionalTest extends EmailRegistrationFunctionalTestBas
   /**
    * Tests the options to allow the username on registration.
    */
-  public function testAllowUsernameRegistration() {
+  public function testAllowUsernameRegistration(): void {
 
     $name = strtolower($this->randomMachineName());
     $pass = $this->randomString();
@@ -293,12 +379,12 @@ class EmailRegistrationFunctionalTest extends EmailRegistrationFunctionalTestBas
   /**
    * Tests the "email_registration_update_username" action.
    */
-  public function testBatchAction() {
+  public function testBatchAction(): void {
     // Rename both the "user" and "adminUser":
-    $this->user->setUserName('testUser1');
+    $this->user->setUsername('testUser1');
     $this->user->setEmail('testA@mail.com');
     $this->user->save();
-    $this->adminUser->setUserName('testUser2');
+    $this->adminUser->setUsername('testUser2');
     $this->adminUser->setEmail('testB@mail.com');
     $this->adminUser->save();
 
@@ -317,11 +403,11 @@ class EmailRegistrationFunctionalTest extends EmailRegistrationFunctionalTestBas
   /**
    * Tests the "email_registration_update_username" action.
    */
-  public function testBatchActionAlreadyExistingName() {
+  public function testBatchActionAlreadyExistingName(): void {
     // Rename both the "user" and "adminUser":
-    $this->user->setUserName('testUser1');
+    $this->user->setUsername('testUser1');
     $this->user->save();
-    $this->adminUser->setUserName('testUser2');
+    $this->adminUser->setUsername('testUser2');
     $this->adminUser->save();
     // Execute our action on the users:
     $updateUsernameAction = \Drupal::entityTypeManager()
@@ -342,7 +428,7 @@ class EmailRegistrationFunctionalTest extends EmailRegistrationFunctionalTestBas
    * Makes sure, the email_registration naming conventions won't magically
    * overwrite the username, when the user is edited.
    */
-  public function testUserEditOwnCredentialsDoesNotChangeUsername() {
+  public function testUserEditOwnCredentialsDoesNotChangeUsername(): void {
     $session = $this->assertSession();
     $page = $this->getSession()->getPage();
     $user = $this->createUser(['change own username']);
@@ -371,7 +457,7 @@ class EmailRegistrationFunctionalTest extends EmailRegistrationFunctionalTestBas
    * Makes sure, the email_registration naming conventions won't magically
    * overwrite the username, when the user is edited.
    */
-  public function testAdminEditUserCredentialsDoesNotChangeUsername() {
+  public function testAdminEditUserCredentialsDoesNotChangeUsername(): void {
     $session = $this->assertSession();
     $page = $this->getSession()->getPage();
     $this->drupalLogin($this->adminUser);
@@ -398,7 +484,7 @@ class EmailRegistrationFunctionalTest extends EmailRegistrationFunctionalTestBas
    * Makes sure, the email_registration naming conventions won't magically
    * overwrite the username, when the user is edited.
    */
-  public function testProgrammaticallyEditingUserDoesNotChangeUsername() {
+  public function testProgrammaticallyEditingUserDoesNotChangeUsername(): void {
     // First let's see if changing the name won't reset the username:
     $this->user->setUsername('Changed Username')->save();
     $this->assertEquals('Changed Username', $this->user->getAccountName());
@@ -411,11 +497,32 @@ class EmailRegistrationFunctionalTest extends EmailRegistrationFunctionalTestBas
   /**
    * Tests, that logging in won't magically change the users username.
    */
-  public function testLoginDoesNotChangeUsername() {
+  public function testLoginDoesNotChangeUsername(): void {
     $user = $this->drupalCreateUser([], 'Initial Username', FALSE, ['mail' => 'completelyDifferent@mail.com']);
     $this->drupalLogin($user);
     $this->assertEquals('Initial Username', $user->getAccountName());
     $this->assertEquals('completelyDifferent@mail.com', $user->getEmail());
+  }
+
+  /**
+   * Tests saving "login_with_username" through the account settings form.
+   */
+  public function testLoginWithUsernameSettingViaUi(): void {
+    $session = $this->assertSession();
+    $this->drupalLogin($this->adminUser);
+
+    foreach ([TRUE, FALSE] as $enabled) {
+      $this->drupalGet('/admin/config/people/accounts');
+      $this->submitForm(['login_with_username' => $enabled], 'Save configuration');
+      $session->pageTextContains('The configuration options have been saved.');
+      $this->assertSame($enabled, $this->config('email_registration.settings')->get('login_with_username'));
+      if ($enabled) {
+        $session->checkboxChecked('login_with_username');
+      }
+      else {
+        $session->checkboxNotChecked('login_with_username');
+      }
+    }
   }
 
 }

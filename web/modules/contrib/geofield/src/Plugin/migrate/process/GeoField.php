@@ -78,7 +78,7 @@ class GeoField extends ProcessPluginBase implements ContainerFactoryPluginInterf
   protected function toWtk($geom) {
     $geometry = $this->geoPhpWrapper->load($geom);
 
-    if ($geometry instanceof \Geometry) {
+    if ($geometry !== NULL) {
       return $geometry->out('wkt');
     }
 

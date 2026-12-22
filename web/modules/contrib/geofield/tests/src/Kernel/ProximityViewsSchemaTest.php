@@ -10,6 +10,7 @@ use Drupal\KernelTests\KernelTestBase;
 use Drupal\Tests\SchemaCheckTestTrait;
 use Drupal\views\Entity\View;
 use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * Tests the config schema of views that use the proximity handlers.
@@ -20,6 +21,7 @@ use PHPUnit\Framework\Attributes\Group;
  * @group geofield
  */
 #[Group('geofield')]
+#[RunTestsInSeparateProcesses]
 class ProximityViewsSchemaTest extends KernelTestBase {
 
   use SchemaCheckTestTrait;

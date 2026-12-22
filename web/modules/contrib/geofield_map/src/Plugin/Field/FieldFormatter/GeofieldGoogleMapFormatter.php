@@ -2,6 +2,8 @@
 
 namespace Drupal\geofield_map\Plugin\Field\FieldFormatter;
 
+use Drupal\Core\Field\Attribute\FieldFormatter;
+use Drupal\Core\StringTranslation\TranslatableMarkup;
 use Drupal\geofield_map\GeofieldMapFieldTrait;
 use Drupal\geofield_map\GeofieldMapFormElementsValidationTrait;
 use Drupal\Component\Utility\Html;
@@ -31,19 +33,27 @@ use Drupal\Core\Ajax\ReplaceCommand;
 
 /**
  * Plugin implementation of the 'geofield_google_map' formatter.
- *
- * @FieldFormatter(
- *   id = "geofield_google_map",
- *   label = @Translation("Geofield Google Map"),
- *   field_types = {
- *     "geofield"
- *   }
- * )
  */
+#[FieldFormatter(
+  id: 'geofield_google_map',
+  label: new TranslatableMarkup('Geofield Google Map'),
+  field_types: [
+    'geofield',
+  ],
+)]
 class GeofieldGoogleMapFormatter extends FormatterBase implements ContainerFactoryPluginInterface {
 
   use GeofieldMapFieldTrait;
   use GeofieldMapFormElementsValidationTrait;
+
+  /**
+   * Whether a Geofield Google Map is (per request) already being rendered.
+   *
+   * Replaces drupal_static(), deprecated in drupal:11.5.0.
+   *
+   * @var bool
+   */
+  protected static bool $viewInProgress = FALSE;
 
   /**
    * Empty Map Options.
@@ -221,6 +231,9 @@ class GeofieldGoogleMapFormatter extends FormatterBase implements ContainerFacto
 
   /**
    * {@inheritdoc}
+   *
+   * @return static
+   *   A new instance of the plugin.
    */
   public static function create(ContainerInterface $container, array $configuration, $plugin_id, $plugin_definition) {
     return new static(
@@ -248,6 +261,9 @@ class GeofieldGoogleMapFormatter extends FormatterBase implements ContainerFacto
 
   /**
    * {@inheritdoc}
+   *
+   * @return array
+   *   The default settings, keyed by setting name.
    */
   public static function defaultSettings() {
     return self::getDefaultSettings() + parent::defaultSettings();
@@ -255,6 +271,9 @@ class GeofieldGoogleMapFormatter extends FormatterBase implements ContainerFacto
 
   /**
    * {@inheritdoc}
+   *
+   * @return array
+   *   The form elements for the settings.
    */
   public function settingsForm(array $form, FormStateInterface $form_state) {
 
@@ -405,6 +424,9 @@ class GeofieldGoogleMapFormatter extends FormatterBase implements ContainerFacto
 
   /**
    * {@inheritdoc}
+   *
+   * @return array
+   *   The lines of the settings summary.
    */
   public function settingsSummary() {
 
@@ -695,12 +717,17 @@ class GeofieldGoogleMapFormatter extends FormatterBase implements ContainerFacto
 
   /**
    * {@inheritdoc}
+   *
+   * @return array
+   *   A renderable array for the field values, keyed by delta.
    */
   public function viewElements(FieldItemListInterface $items, $langcode) {
 
     // This avoids the infinite loop by stopping the display
     // of any map embedded in an infowindow.
-    $view_in_progress = &drupal_static(__FUNCTION__);
+    // Uses a (per request) static flag, as drupal_static() is deprecated in
+    // drupal:11.5.0.
+    $view_in_progress = &self::$viewInProgress;
     if ($view_in_progress) {
       return [];
     }
@@ -863,7 +890,7 @@ class GeofieldGoogleMapFormatter extends FormatterBase implements ContainerFacto
     // Allow other modules to add/alter the map js settings.
     $this->moduleHandler->alter('geofield_map_googlemap_formatter', $js_settings, $items);
 
-    $element = [geofield_map_googlemap_render($js_settings)];
+    $element = [$this->googleMapsService->googleMapRender($js_settings)];
     // Merge (not overwrite) the collected metadata with the element one.
     BubbleableMetadata::createFromRenderArray($element)
       ->merge($bubbleable_metadata)

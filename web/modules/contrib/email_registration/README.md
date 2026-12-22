@@ -45,28 +45,63 @@ information, see
   to batch update multiple usernames to use the module's username definition
   used on new user registration.
 
-- If you use Behat for testing user scenarios you should override the default
-  login behavior so the email address will be used to log in instead of the
-  username. To do this you should install the Service Container Extension
-  which allows to override the default authentication service from Behat
-  Drupal Extension:
+## Behat
 
-`$ composer require friends-of-behat/service-container-extension`
+Set `login_field` to `mail` so the login steps submit the user's email
+address. Set `text.username_field` to a locator for the login form's name
+field. The default, `Username`, doesn't match: this module labels the field
+`Email address`, or `Email address or username` when log in with username is
+allowed. The field's ID, `edit-name`, works with both labels.
 
-Then add the following to your `behat.yml` configuration file:
+The examples below show `behat.yml` and `behat.php`. In `behat.php`,
+`$profile` is your Behat profile.
+
+### Behat Steps 4.x
+
+```php
+use Behat\Config\Extension;
+use DrevOps\BehatSteps\Extension\ServiceContainer\BehatStepsExtension;
+
+$profile->withExtension(new Extension(BehatStepsExtension::class, [
+  'login_field' => 'mail',
+  'text' => ['username_field' => 'edit-name'],
+]));
+```
 
 ```yaml
-    default:
-      extensions:
-        FriendsOfBehat\ServiceContainerExtension:
-          imports:
-            - "./path/to/modules/contrib/email_registration/behat.services.yml"
+default:
+  extensions:
+    DrevOps\BehatSteps\Extension\ServiceContainer\BehatStepsExtension:
+      login_field: mail
+      text:
+        username_field: edit-name
 ```
-Replace the last line with the actual path to where the Email Registration
-module is located in your project.
 
-Note that the minimum required Behat Drupal Extension version is 4.x. Older versions do
-not have a way to override the default authentication functionality.
+### Drupal Extension 6.x
+
+Drupal Extension supports `login_field` from 6.0.0. Behat Steps 3.x has no
+login settings. Its login steps log in through Drupal Extension, so the
+Drupal Extension setting applies to them. Behat Steps 3.x works with Drupal
+Extension 6.x from 3.8.0. Behat Steps 4.x cannot be installed with Drupal Extension.
+
+```yaml
+default:
+  extensions:
+    Drupal\DrupalExtension:
+      login_field: mail
+      text:
+        username_field: edit-name
+```
+
+```php
+use Behat\Config\Extension;
+use Drupal\DrupalExtension\ServiceContainer\DrupalExtension;
+
+$profile->withExtension(new Extension(DrupalExtension::class, [
+  'login_field' => 'mail',
+  'text' => ['username_field' => 'edit-name'],
+]));
+```
 
 ## Maintainers
 
@@ -76,3 +111,4 @@ not have a way to override the default authentication functionality.
 - Moshe Weitzman - [moshe weitzman](https://www.drupal.org/u/moshe-weitzman)
 - Joshua Sedler - [Grevil](https://www.drupal.org/u/grevil)
 - Julian Pustkuchen - [Anybody](https://www.drupal.org/u/anybody)
+- Patrick Kenny - [ptmkenny](https://www.drupal.org/u/ptmkenny)

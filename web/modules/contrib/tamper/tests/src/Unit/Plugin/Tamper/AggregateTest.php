@@ -172,8 +172,8 @@ class AggregateTest extends TamperPluginTestBase {
    */
   public function testCount(string $mode, float $expected, array $values) {
     $plugin = $this->instantiatePluginWithConfig([
-      aggregate::SETTING_FUNCTION => 'count',
-      aggregate::SETTING_COUNT => $mode,
+      Aggregate::SETTING_FUNCTION => 'count',
+      Aggregate::SETTING_COUNT => $mode,
     ]);
 
     $this->assertEquals($expected, $plugin->tamper($values));

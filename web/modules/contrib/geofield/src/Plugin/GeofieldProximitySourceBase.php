@@ -8,6 +8,7 @@ use Drupal\Core\StringTranslation\StringTranslationTrait;
 use Drupal\geofield\Exception\HaversineUnavailableException;
 use Drupal\geofield\Exception\InvalidPointException;
 use Drupal\geofield\Exception\ProximityUnavailableException;
+use Drupal\geofield\Services\GeofieldService;
 use Drupal\views\Plugin\views\HandlerBase;
 
 /**
@@ -112,7 +113,7 @@ abstract class GeofieldProximitySourceBase extends PluginBase implements Geofiel
    *   The list of available unit types.
    */
   public function getUnitsOptions() {
-    return array_keys(geofield_radius_options());
+    return array_keys(\Drupal::service(GeofieldService::class)->radiusOptions());
   }
 
   /**

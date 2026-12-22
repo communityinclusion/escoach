@@ -17,24 +17,34 @@
             "role": "Maintainer"
         },
         {
-            "name": "Chris Herberte",
-            "homepage": "https://www.drupal.org/u/chris-herberte",
+            "name": "Christopher Herberte (christopher-herberte)",
+            "homepage": "https://www.drupal.org/u/christopher-herberte",
             "role": "Maintainer"
         },
         {
             "name": "Moshe Weitzman (moshe weitzman)",
             "homepage": "https://www.drupal.org/u/moshe-weitzman",
             "role": "Maintainer"
+        },
+        {
+            "name": "Joshua Sedler (Grevil)",
+            "homepage": "https://www.drupal.org/u/grevil",
+            "role": "Maintainer"
+        },
+        {
+            "name": "Julian Pustkuchen (Anybody)",
+            "homepage": "https://www.drupal.org/u/anybody",
+            "role": "Maintainer"
+        },
+        {
+            "name": "Patrick Kenny (ptmkenny)",
+            "homepage": "https://www.drupal.org/u/ptmkenny",
+            "role": "Maintainer"
         }
     ],
     "support": {
         "issues": "http://drupal.org/project/issues/email_registration",
         "source": "https://git.drupalcode.org/project/email_registration"
-    },
-    "autoload": {
-        "psr-4": {
-            "Drupal\\email_registration\\Component\\": "lib"
-        }
     },
     "require-dev": {
         "drupal/commerce": "^3.0"

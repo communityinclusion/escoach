@@ -4,42 +4,61 @@ declare(strict_types=1);
 
 namespace Drupal\email_registration;
 
+use Drupal\Core\Entity\EntityTypeManagerInterface;
+use Drupal\Core\Password\PasswordInterface;
 use Drupal\user\UserAuthentication as CoreUserAuthentication;
 use Drupal\user\UserInterface;
 
 /**
- * Extends the core authentication to check email or username, and password.
+ * Looks up accounts by email address, and optionally by username.
  *
- * Core authentication only checks username and password, but not email, so
- * we need to adapt the query to cater for both.
+ * Core looks up accounts by username only. This service looks up accounts by
+ * email address. If the "login_with_username" setting is enabled, when no
+ * account has the email address, fall back to username lookup.
  */
 class UserAuthentication extends CoreUserAuthentication {
+
+  public function __construct(
+    EntityTypeManagerInterface $entity_type_manager,
+    PasswordInterface $password_checker,
+    protected LoginMessages $loginMessages,
+  ) {
+    parent::__construct($entity_type_manager, $password_checker);
+  }
 
   /**
    * {@inheritdoc}
    */
   public function lookupAccount($identifier): UserInterface|false {
-    if (!empty($identifier) && is_string($identifier)) {
+    if (!is_string($identifier)) {
+      return FALSE;
+    }
+    // Remove surrounding whitespace, such as a space added by mobile keyboard
+    // autocomplete.
+    $identifier = trim($identifier);
+    if ($identifier === '') {
+      return FALSE;
+    }
 
-      /** @var \Drupal\Core\Entity\EntityStorageInterface $storage */
-      $storage = $this->entityTypeManager->getStorage('user');
+    // loadByProperties() skips query access checks. Login runs as the
+    // anonymous user, so a module that restricts query access to user
+    // entities, such as Group, must not cause the lookup to fail.
+    $storage = $this->entityTypeManager->getStorage('user');
 
-      $query = $storage->getQuery();
-      $query->accessCheck(TRUE);
+    // Look up by email address first. If one user's username equals another
+    // user's email address, the email address match wins.
+    $accounts = $storage->loadByProperties(['mail' => $identifier]);
+    if ($account = reset($accounts)) {
+      return $account;
+    }
 
-      $or = $query->orConditionGroup();
-      $or->condition('name', $identifier);
-      $or->condition('mail', $identifier);
-
-      $query->condition($or);
-
-      $result = $query->execute();
-
-      $account_search = $storage->loadMultiple($result);
-      if ($account = reset($account_search)) {
+    if ($this->loginMessages->loginWithUsername()) {
+      $accounts = $storage->loadByProperties(['name' => $identifier]);
+      if ($account = reset($accounts)) {
         return $account;
       }
     }
+
     return FALSE;
   }
 

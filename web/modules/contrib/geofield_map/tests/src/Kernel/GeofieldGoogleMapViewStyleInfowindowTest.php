@@ -12,6 +12,7 @@ use Drupal\geofield_map\Plugin\Field\FieldFormatter\GeofieldGoogleMapFormatter;
 use Drupal\KernelTests\KernelTestBase;
 use Drupal\views\Entity\View;
 use Drupal\views\Views;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
@@ -19,6 +20,7 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
  *
  * @group geofield_map
  */
+#[Group('geofield_map')]
 #[RunTestsInSeparateProcesses]
 class GeofieldGoogleMapViewStyleInfowindowTest extends KernelTestBase {
 
@@ -36,15 +38,6 @@ class GeofieldGoogleMapViewStyleInfowindowTest extends KernelTestBase {
     'geofield',
     'geofield_map',
   ];
-
-  /**
-   * {@inheritdoc}
-   *
-   * @todo Remove once the Views style config schema is complete (i.e. the
-   *   'force_open' and 'icon_file_wrapper.icon_file' keys).
-   */
-  // phpcs:ignore DrupalPractice.Objects.StrictSchemaDisabled.StrictConfigSchema
-  protected $strictConfigSchema = FALSE;
 
   /**
    * {@inheritdoc}

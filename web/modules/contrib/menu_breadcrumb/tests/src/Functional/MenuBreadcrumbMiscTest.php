@@ -93,4 +93,44 @@ class MenuBreadcrumbMiscTest extends MenuBreadcrumbFunctionalTestBase {
     ]);
   }
 
+  /**
+   * Tests that the breadcrumb follows menu and settings changes.
+   */
+  public function testBreadcrumbFollowsMenuAndSettingsChanges(): void {
+    $parent = $this->nodeStorage()->create([
+      'title' => 'Parent',
+      'type' => $this->contentTypeId,
+    ]);
+    $parent->save();
+    $parent_link = $this->createMenuLink([
+      'title' => 'Parent',
+      'uri' => 'entity:node/' . $parent->id(),
+    ]);
+    $child = $this->nodeStorage()->create([
+      'title' => 'Child',
+      'type' => $this->contentTypeId,
+    ]);
+    $child->save();
+    $path = '/node/' . $child->id();
+    $menu_trail = [$parent->toUrl()->toString() => 'Parent'];
+
+    $this->assertBreadcrumb($path, ['' => 'Home']);
+
+    $child_link = $this->createMenuLink([
+      'title' => 'Child',
+      'uri' => 'entity:node/' . $child->id(),
+      'parent' => $parent_link->getPluginId(),
+    ]);
+    $this->assertBreadcrumb($path, $menu_trail);
+
+    $this->config('menu_breadcrumb.settings')->set('menu_breadcrumb_menus.main.enabled', 0)->save();
+    $this->assertBreadcrumb($path, ['' => 'Home']);
+
+    $this->config('menu_breadcrumb.settings')->set('menu_breadcrumb_menus.main.enabled', 1)->save();
+    $this->assertBreadcrumb($path, $menu_trail);
+
+    $child_link->delete();
+    $this->assertBreadcrumb($path, ['' => 'Home']);
+  }
+
 }

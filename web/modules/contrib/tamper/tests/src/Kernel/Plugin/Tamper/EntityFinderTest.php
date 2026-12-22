@@ -1,6 +1,6 @@
 <?php
 
-namespace Drupal\Tests\tamper\Kernel\Plugin;
+namespace Drupal\Tests\tamper\Kernel\Plugin\Tamper;
 
 use Drupal\KernelTests\Core\Entity\EntityKernelTestBase;
 use Drupal\entity_test\Entity\EntityTest;

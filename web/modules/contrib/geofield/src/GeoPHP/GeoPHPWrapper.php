@@ -17,10 +17,11 @@ class GeoPHPWrapper implements GeoPHPInterface {
   /**
    * {@inheritdoc}
    */
-  public function load(mixed $data = NULL, ?string $type = NULL): ?\Geometry {
+  public function load(mixed $data = NULL, ?string $type = NULL): ?object {
     try {
       $geometry = call_user_func_array(['\geoPHP', 'load'], func_get_args());
-      return $geometry instanceof \Geometry ? $geometry : NULL;
+      // The class name is a string, see GeoPHPInterface::load().
+      return is_a($geometry, 'Geometry') ? $geometry : NULL;
     }
     catch (\Exception $e) {
       return NULL;

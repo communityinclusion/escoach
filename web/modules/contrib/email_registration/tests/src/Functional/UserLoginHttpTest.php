@@ -5,12 +5,14 @@ declare(strict_types=1);
 namespace Drupal\Tests\email_registration\Functional;
 
 use Drupal\Tests\user\Functional\UserLoginHttpTest as CoreUserLoginHttpTest;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * Tests login and password reset via direct HTTP.
- *
- * @group user
  */
+#[Group('user')]
+#[RunTestsInSeparateProcesses]
 class UserLoginHttpTest extends CoreUserLoginHttpTest {
 
   /**

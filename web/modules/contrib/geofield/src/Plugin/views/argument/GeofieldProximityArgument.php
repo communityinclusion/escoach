@@ -7,6 +7,7 @@ use Drupal\Core\Logger\LoggerChannelTrait;
 use Drupal\Core\Plugin\ContainerFactoryPluginInterface;
 use Drupal\Core\Render\Markup;
 use Drupal\geofield\Plugin\GeofieldProximitySourceManager;
+use Drupal\geofield\Services\GeofieldService;
 use Drupal\geofield\WktGenerator;
 use Drupal\views\Attribute\ViewsArgument;
 use Drupal\views\Plugin\views\argument\Formula;
@@ -38,6 +39,13 @@ class GeofieldProximityArgument extends Formula implements ContainerFactoryPlugi
    * @var \Drupal\geofield\Plugin\GeofieldProximitySourceManager
    */
   protected $proximitySourceManager;
+
+  /**
+   * The Geofield service.
+   *
+   * @var \Drupal\geofield\Services\GeofieldService
+   */
+  protected GeofieldService $geofieldService;
 
   /**
    * The Geofield Proximity Source Plugin.
@@ -117,6 +125,8 @@ class GeofieldProximityArgument extends Formula implements ContainerFactoryPlugi
    *   The WktGenerator object.
    * @param \Drupal\geofield\Plugin\GeofieldProximitySourceManager $proximity_source_manager
    *   The Geofield Proximity Source manager service.
+   * @param \Drupal\geofield\Services\GeofieldService|null $geofield_service
+   *   The Geofield service.
    */
   public function __construct(
     array $configuration,
@@ -124,10 +134,12 @@ class GeofieldProximityArgument extends Formula implements ContainerFactoryPlugi
     $plugin_definition,
     WktGenerator $wkt_generator,
     GeofieldProximitySourceManager $proximity_source_manager,
+    ?GeofieldService $geofield_service = NULL,
   ) {
     parent::__construct($configuration, $plugin_id, $plugin_definition);
     $this->wktGenerator = $wkt_generator;
     $this->proximitySourceManager = $proximity_source_manager;
+    $this->geofieldService = $geofield_service ?? \Drupal::service(GeofieldService::class);
     $this->units = $this->decodeUnits();
   }
 
@@ -143,7 +155,8 @@ class GeofieldProximityArgument extends Formula implements ContainerFactoryPlugi
       $plugin_id,
       $plugin_definition,
       $container->get('geofield.wkt_generator'),
-      $container->get('plugin.manager.geofield_proximity_source')
+      $container->get('plugin.manager.geofield_proximity_source'),
+      $container->get(GeofieldService::class)
     );
   }
 
@@ -200,7 +213,7 @@ class GeofieldProximityArgument extends Formula implements ContainerFactoryPlugi
     if (!empty($distance) && is_numeric($distance)) {
       /** @var \Drupal\views\Plugin\views\query\Sql $query */
       $query = $this->query;
-      $query->addWhereExpression(0, geofield_haversine($options) . ' ' . $operator . ' ' . $distance);
+      $query->addWhereExpression(0, $this->geofieldService->haversine($options) . ' ' . $operator . ' ' . $distance);
     }
   }
 

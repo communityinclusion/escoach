@@ -27,6 +27,8 @@ Go to "Configuration -> People -> Account Settings"
 - "Override user display name" (`username_display_override_mode`)
   - Allows dynamic overriding of the user display name. The options are as
   follows:
-  - `Disabled` => Shows the username (=email) (Note: Higher risk of information disclosure) 
-  - `Email registration default` => Replace the name with the part of the email address before the '@' 
+  - `Disabled` => Shows the username (=email)
+    (Note: Higher risk of information disclosure) 
+  - `Email registration default` => Replace the name with the part of the
+     email address before the '@' 
   - `Custom` => Replace the name with a custom value (allows tokens) 

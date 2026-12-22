@@ -144,7 +144,7 @@ class AddressFormatRepository implements AddressFormatRepositoryInterface
                     'addressLine1', 'locality', 'postalCode',
                 ],
                 'uppercase_fields' => [
-                    'addressLine1', 'addressLine2', 'addressLine3', 'locality', 'familyName', 'additionalName', 'givenName', 'organization',
+                    'addressLine1', 'addressLine2', 'addressLine3', 'locality', 'familyName', 'givenName', 'organization',
                 ],
                 'postal_code_type' => 'zip',
                 'postal_code_pattern' => '(96799)(?:[ \-](\d{4}))?',
@@ -278,7 +278,7 @@ class AddressFormatRepository implements AddressFormatRepositoryInterface
                     'addressLine1', 'locality', 'administrativeArea', 'postalCode',
                 ],
                 'uppercase_fields' => [
-                    'addressLine1', 'addressLine2', 'addressLine3', 'locality', 'familyName', 'additionalName', 'givenName', 'organization', 'administrativeArea', 'postalCode',
+                    'addressLine1', 'addressLine2', 'addressLine3', 'locality', 'familyName', 'givenName', 'organization', 'administrativeArea', 'postalCode',
                 ],
                 'postal_code_pattern' => '[ABCEGHJKLMNPRSTVXY]\d[ABCEGHJ-NPRSTV-Z] ?\d[ABCEGHJ-NPRSTV-Z]\d',
                 'subdivision_data_fields' => ['administrativeArea'],
@@ -325,11 +325,12 @@ class AddressFormatRepository implements AddressFormatRepositoryInterface
                 'subdivision_data_fields' => ['administrativeArea', 'locality', 'dependentLocality'],
             ],
             'CO' => [
-                'format' => "%givenName %familyName\n%organization\n%addressLine1\n%addressLine2\n%addressLine3\n%locality, %administrativeArea, %postalCode",
+                'format' => "%givenName %familyName\n%organization\n%addressLine1\n%addressLine2\n%addressLine3\n%dependentLocality\n%locality, %administrativeArea, %postalCode",
                 'required_fields' => [
                     'addressLine1', 'locality', 'administrativeArea',
                 ],
                 'administrative_area_type' => 'department',
+                'dependent_locality_type' => 'neighborhood',
                 'postal_code_pattern' => '\d{6}',
                 'subdivision_data_fields' => ['administrativeArea'],
             ],
@@ -371,7 +372,7 @@ class AddressFormatRepository implements AddressFormatRepositoryInterface
                 'required_fields' => [
                     'addressLine1', 'locality', 'postalCode',
                 ],
-                'postal_code_pattern' => '\d{3} ?\d{2}',
+                'postal_code_pattern' => '[1-7]\d{2} ?\d{2}',
             ],
             'DE' => [
                 'format' => "%organization\n%givenName %familyName\n%addressLine1\n%addressLine2\n%addressLine3\n%postalCode %locality",
@@ -388,7 +389,8 @@ class AddressFormatRepository implements AddressFormatRepositoryInterface
                 'postal_code_pattern' => '\d{4}',
             ],
             'DO' => [
-                'format' => "%givenName %familyName\n%organization\n%addressLine1\n%addressLine2\n%addressLine3\n%postalCode %locality",
+                'format' => "%givenName %familyName\n%organization\n%addressLine1\n%addressLine2\n%addressLine3\n%dependentLocality\n%postalCode %locality",
+                'dependent_locality_type' => 'neighborhood',
                 'postal_code_pattern' => '\d{5}',
             ],
             'DZ' => [
@@ -416,7 +418,7 @@ class AddressFormatRepository implements AddressFormatRepositoryInterface
                 'required_fields' => [
                     'addressLine1', 'locality', 'administrativeArea',
                 ],
-                'postal_code_pattern' => '\d{5}',
+                'postal_code_pattern' => '\d{7}|\d{5}',
                 'subdivision_data_fields' => ['administrativeArea'],
             ],
             'EH' => [
@@ -462,7 +464,7 @@ class AddressFormatRepository implements AddressFormatRepositoryInterface
                     'addressLine1', 'locality', 'administrativeArea', 'postalCode',
                 ],
                 'uppercase_fields' => [
-                    'addressLine1', 'addressLine2', 'addressLine3', 'locality', 'familyName', 'additionalName', 'givenName', 'organization', 'administrativeArea',
+                    'addressLine1', 'addressLine2', 'addressLine3', 'locality', 'familyName', 'givenName', 'organization', 'administrativeArea',
                 ],
                 'administrative_area_type' => 'state',
                 'postal_code_type' => 'zip',
@@ -527,6 +529,7 @@ class AddressFormatRepository implements AddressFormatRepositoryInterface
                 'required_fields' => [
                     'addressLine1',
                 ],
+                'uppercase_fields' => [],
                 'postal_code_pattern' => 'GX11 1AA',
             ],
             'GL' => [
@@ -579,7 +582,7 @@ class AddressFormatRepository implements AddressFormatRepositoryInterface
                     'addressLine1', 'locality', 'postalCode',
                 ],
                 'uppercase_fields' => [
-                    'addressLine1', 'addressLine2', 'addressLine3', 'locality', 'familyName', 'additionalName', 'givenName', 'organization',
+                    'addressLine1', 'addressLine2', 'addressLine3', 'locality', 'familyName', 'givenName', 'organization',
                 ],
                 'postal_code_type' => 'zip',
                 'postal_code_pattern' => '(969(?:[12]\d|3[12]))(?:[ \-](\d{4}))?',
@@ -634,7 +637,7 @@ class AddressFormatRepository implements AddressFormatRepositoryInterface
                     'addressLine1', 'locality', 'postalCode',
                 ],
                 'uppercase_fields' => [
-                    'addressLine1', 'addressLine2', 'addressLine3', 'locality', 'familyName', 'additionalName', 'givenName', 'organization',
+                    'addressLine1', 'addressLine2', 'addressLine3', 'locality', 'familyName', 'givenName', 'organization',
                 ],
                 'postal_code_pattern' => '\d{4}',
             ],
@@ -776,7 +779,7 @@ class AddressFormatRepository implements AddressFormatRepositoryInterface
                     'addressLine1', 'locality', 'administrativeArea',
                 ],
                 'uppercase_fields' => [
-                    'addressLine1', 'addressLine2', 'addressLine3', 'locality', 'familyName', 'additionalName', 'givenName', 'organization', 'administrativeArea',
+                    'addressLine1', 'addressLine2', 'addressLine3', 'locality', 'familyName', 'givenName', 'organization', 'administrativeArea',
                 ],
                 'administrative_area_type' => 'island',
                 'subdivision_data_fields' => ['administrativeArea'],
@@ -824,6 +827,7 @@ class AddressFormatRepository implements AddressFormatRepositoryInterface
                 'required_fields' => [
                     'addressLine1', 'administrativeArea',
                 ],
+                'uppercase_fields' => [],
                 'administrative_area_type' => 'island',
                 'postal_code_pattern' => 'KY\d-\d{4}',
                 'subdivision_data_fields' => ['administrativeArea'],
@@ -834,7 +838,7 @@ class AddressFormatRepository implements AddressFormatRepositoryInterface
                     'addressLine1', 'locality', 'postalCode',
                 ],
                 'administrative_area_type' => 'region',
-                'postal_code_pattern' => '\d{6}|[A-Z0-9]{7}',
+                'postal_code_pattern' => '[A-Z]\d{2}[A-Z0-9]{4}|\d{6}',
                 'subdivision_data_fields' => ['administrativeArea'],
             ],
             'LA' => [
@@ -927,7 +931,7 @@ class AddressFormatRepository implements AddressFormatRepositoryInterface
                     'addressLine1', 'locality', 'administrativeArea', 'postalCode',
                 ],
                 'uppercase_fields' => [
-                    'addressLine1', 'addressLine2', 'addressLine3', 'locality', 'familyName', 'additionalName', 'givenName', 'organization', 'administrativeArea',
+                    'addressLine1', 'addressLine2', 'addressLine3', 'locality', 'familyName', 'givenName', 'organization', 'administrativeArea',
                 ],
                 'administrative_area_type' => 'state',
                 'postal_code_type' => 'zip',
@@ -952,6 +956,7 @@ class AddressFormatRepository implements AddressFormatRepositoryInterface
                 'required_fields' => [
                     'addressLine1',
                 ],
+                'uppercase_fields' => [],
             ],
             'MP' => [
                 'format' => "%givenName %familyName\n%organization\n%addressLine1\n%addressLine2\n%addressLine3\n%locality %postalCode",
@@ -959,7 +964,7 @@ class AddressFormatRepository implements AddressFormatRepositoryInterface
                     'addressLine1', 'locality', 'postalCode',
                 ],
                 'uppercase_fields' => [
-                    'addressLine1', 'addressLine2', 'addressLine3', 'locality', 'familyName', 'additionalName', 'givenName', 'organization',
+                    'addressLine1', 'addressLine2', 'addressLine3', 'locality', 'familyName', 'givenName', 'organization',
                 ],
                 'postal_code_type' => 'zip',
                 'postal_code_pattern' => '(9695[012])(?:[ \-](\d{4}))?',
@@ -1059,7 +1064,7 @@ class AddressFormatRepository implements AddressFormatRepositoryInterface
             'NG' => [
                 'format' => "%givenName %familyName\n%organization\n%addressLine1\n%addressLine2\n%addressLine3\n%dependentLocality\n%locality %postalCode\n%administrativeArea",
                 'uppercase_fields' => [
-                    'locality', 'administrativeArea',
+                    'locality', 'administrativeArea', 'postalCode',
                 ],
                 'administrative_area_type' => 'state',
                 'postal_code_pattern' => '\d{6}|[A-Z]{2}[ -]?(?:0[1-9]|[1-9]\d)[ -]?[A-Z0-9]{3}[ -]?[A-Z]{2}[ -]?(?:0[1-9]|[1-9]\d)',
@@ -1079,7 +1084,7 @@ class AddressFormatRepository implements AddressFormatRepositoryInterface
                 'required_fields' => [
                     'addressLine1', 'locality', 'postalCode',
                 ],
-                'postal_code_pattern' => '\d{4} ?[A-Z]{2}',
+                'postal_code_pattern' => '[1-9]\d{3} ?(?:[A-RT-Z][A-Z]|S[BCE-RT-Z])',
             ],
             'NO' => [
                 'format' => "%givenName %familyName\n%organization\n%addressLine1\n%addressLine2\n%addressLine3\n%postalCode %locality",
@@ -1098,6 +1103,7 @@ class AddressFormatRepository implements AddressFormatRepositoryInterface
                 'required_fields' => [
                     'addressLine1', 'administrativeArea',
                 ],
+                'uppercase_fields' => [],
                 'administrative_area_type' => 'district',
                 'subdivision_data_fields' => ['administrativeArea'],
             ],
@@ -1191,7 +1197,7 @@ class AddressFormatRepository implements AddressFormatRepositoryInterface
                     'addressLine1', 'locality', 'postalCode',
                 ],
                 'uppercase_fields' => [
-                    'addressLine1', 'addressLine2', 'addressLine3', 'locality', 'familyName', 'additionalName', 'givenName', 'organization',
+                    'addressLine1', 'addressLine2', 'addressLine3', 'locality', 'familyName', 'givenName', 'organization',
                 ],
                 'postal_code_type' => 'zip',
                 'postal_code_pattern' => '(00[679]\d{2})(?:[ \-](\d{4}))?',
@@ -1210,18 +1216,20 @@ class AddressFormatRepository implements AddressFormatRepositoryInterface
                     'addressLine1', 'locality', 'administrativeArea', 'postalCode',
                 ],
                 'uppercase_fields' => [
-                    'addressLine1', 'addressLine2', 'addressLine3', 'locality', 'familyName', 'additionalName', 'givenName', 'organization', 'administrativeArea',
+                    'addressLine1', 'addressLine2', 'addressLine3', 'locality', 'familyName', 'givenName', 'organization', 'administrativeArea',
                 ],
                 'administrative_area_type' => 'state',
                 'postal_code_type' => 'zip',
                 'postal_code_pattern' => '(969(?:39|40))(?:[ \-](\d{4}))?',
+                'subdivision_data_fields' => ['administrativeArea'],
             ],
             'PY' => [
                 'format' => "%givenName %familyName\n%organization\n%addressLine1\n%addressLine2\n%addressLine3\n%postalCode %locality, %administrativeArea",
                 'uppercase_fields' => [
                     'locality', 'administrativeArea',
                 ],
-                'postal_code_pattern' => '\d{4}',
+                'administrative_area_type' => 'department',
+                'postal_code_pattern' => '\d{6}',
                 'subdivision_data_fields' => ['administrativeArea'],
             ],
             'QA' => [
@@ -1240,14 +1248,16 @@ class AddressFormatRepository implements AddressFormatRepositoryInterface
                 'postal_code_pattern' => '9[78]4\d{2}',
             ],
             'RO' => [
-                'format' => "%givenName %familyName\n%organization\n%addressLine1\n%addressLine2\n%addressLine3\n%postalCode %locality",
+                'format' => "%givenName %familyName\n%organization\n%addressLine1\n%addressLine2\n%addressLine3\n%postalCode %locality\n%administrativeArea",
                 'required_fields' => [
                     'addressLine1', 'locality', 'postalCode',
                 ],
                 'uppercase_fields' => [
                     'addressLine1', 'addressLine2', 'addressLine3', 'locality',
                 ],
+                'administrative_area_type' => 'county',
                 'postal_code_pattern' => '\d{6}',
+                'subdivision_data_fields' => ['administrativeArea'],
             ],
             'RS' => [
                 'format' => "%givenName %familyName\n%organization\n%addressLine1\n%addressLine2\n%addressLine3\n%postalCode %locality",
@@ -1334,7 +1344,7 @@ class AddressFormatRepository implements AddressFormatRepositoryInterface
                 'required_fields' => [
                     'addressLine1', 'locality', 'postalCode',
                 ],
-                'postal_code_pattern' => '\d{3} ?\d{2}',
+                'postal_code_pattern' => '[089]\d{2} ?\d{2}',
             ],
             'SM' => [
                 'format' => "%givenName %familyName\n%organization\n%addressLine1\n%addressLine2\n%addressLine3\n%postalCode %locality",
@@ -1355,6 +1365,7 @@ class AddressFormatRepository implements AddressFormatRepositoryInterface
                 'uppercase_fields' => [
                     'addressLine1', 'addressLine2', 'addressLine3', 'locality', 'administrativeArea',
                 ],
+                'administrative_area_type' => 'region',
                 'postal_code_pattern' => '[A-Z]{2} ?\d{5}',
                 'subdivision_data_fields' => ['administrativeArea'],
             ],
@@ -1363,6 +1374,7 @@ class AddressFormatRepository implements AddressFormatRepositoryInterface
                 'uppercase_fields' => [
                     'addressLine1', 'addressLine2', 'addressLine3', 'administrativeArea',
                 ],
+                'administrative_area_type' => 'district',
                 'subdivision_data_fields' => ['administrativeArea'],
             ],
             'SV' => [
@@ -1373,7 +1385,8 @@ class AddressFormatRepository implements AddressFormatRepositoryInterface
                 'uppercase_fields' => [
                     'locality', 'administrativeArea', 'postalCode',
                 ],
-                'postal_code_pattern' => 'CP [1-3][1-7][0-2]\d',
+                'administrative_area_type' => 'department',
+                'postal_code_pattern' => '(?:CP )?[1-3][1-7][0-2]\d',
                 'subdivision_data_fields' => ['administrativeArea'],
             ],
             'SY' => [
@@ -1410,6 +1423,7 @@ class AddressFormatRepository implements AddressFormatRepositoryInterface
                 'uppercase_fields' => [
                     'administrativeArea',
                 ],
+                'locality_type' => 'district',
                 'postal_code_pattern' => '\d{5}',
                 'subdivision_data_fields' => ['administrativeArea'],
             ],
@@ -1450,6 +1464,7 @@ class AddressFormatRepository implements AddressFormatRepositoryInterface
                     'addressLine1', 'locality', 'administrativeArea', 'postalCode',
                 ],
                 'administrative_area_type' => 'county',
+                'locality_type' => 'district',
                 'postal_code_pattern' => '\d{3}(?:\d{2,3})?',
                 'subdivision_data_fields' => ['administrativeArea', 'locality'],
             ],
@@ -1472,7 +1487,7 @@ class AddressFormatRepository implements AddressFormatRepositoryInterface
                     'addressLine1', 'locality', 'administrativeArea',
                 ],
                 'uppercase_fields' => [
-                    'addressLine1', 'addressLine2', 'addressLine3', 'locality', 'familyName', 'additionalName', 'givenName', 'organization', 'administrativeArea',
+                    'addressLine1', 'addressLine2', 'addressLine3', 'locality', 'familyName', 'givenName', 'organization', 'administrativeArea',
                 ],
                 'administrative_area_type' => 'state',
                 'postal_code_type' => 'zip',
@@ -1497,6 +1512,7 @@ class AddressFormatRepository implements AddressFormatRepositoryInterface
                 'uppercase_fields' => [
                     'locality', 'administrativeArea',
                 ],
+                'administrative_area_type' => 'department',
                 'postal_code_pattern' => '\d{5}',
                 'subdivision_data_fields' => ['administrativeArea'],
             ],
@@ -1505,7 +1521,9 @@ class AddressFormatRepository implements AddressFormatRepositoryInterface
                 'uppercase_fields' => [
                     'locality', 'administrativeArea',
                 ],
+                'administrative_area_type' => 'region',
                 'postal_code_pattern' => '\d{6}',
+                'subdivision_data_fields' => ['administrativeArea'],
             ],
             'VA' => [
                 'format' => "%givenName %familyName\n%organization\n%addressLine1\n%addressLine2\n%addressLine3\n%postalCode %locality",
@@ -1540,7 +1558,7 @@ class AddressFormatRepository implements AddressFormatRepositoryInterface
                     'addressLine1', 'locality', 'postalCode',
                 ],
                 'uppercase_fields' => [
-                    'addressLine1', 'addressLine2', 'addressLine3', 'locality', 'familyName', 'additionalName', 'givenName', 'organization',
+                    'addressLine1', 'addressLine2', 'addressLine3', 'locality', 'familyName', 'givenName', 'organization',
                 ],
                 'postal_code_type' => 'zip',
                 'postal_code_pattern' => '(008(?:(?:[0-4]\d)|(?:5[01])))(?:[ \-](\d{4}))?',

@@ -1,18 +1,18 @@
 services:
+  _defaults:
+    autowire: true
+
   superfish.translatable_menu_link_manipulator:
     class: 'Drupal\superfish\Menu\TranslatableMenuLinkManipulator'
-    arguments: ['@menu_link.static.overrides']
+
   superfish.menu_tree_manipulator:
     class: 'Drupal\superfish\Menu\MenuTreeManipulator'
 
   Drupal\superfish\Hook\CoreHooks:
-    class: \Drupal\superfish\Hook\CoreHooks
-    autowire: true
+    class: Drupal\superfish\Hook\CoreHooks
 
   Drupal\superfish\Hook\LibraryHooks:
-    class: \Drupal\superfish\Hook\LibraryHooks
-    autowire: true
+    class: Drupal\superfish\Hook\LibraryHooks
 
   Drupal\superfish\Hook\ThemeHooks:
-    class: \Drupal\superfish\Hook\ThemeHooks
-    autowire: true
+    class: Drupal\superfish\Hook\ThemeHooks

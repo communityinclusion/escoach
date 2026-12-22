@@ -99,6 +99,18 @@ class TokenCustomType extends ConfigEntityBundleBase implements TokenCustomTypeI
     parent::postSave($storage, $update);
 
     drupal_static_reset('token_custom_type_allowlist');
+    // Make new and changed token types available in the token info.
+    \Drupal::token()->resetInfo();
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  public static function postDelete(EntityStorageInterface $storage, array $entities) {
+    parent::postDelete($storage, $entities);
+
+    drupal_static_reset('token_custom_type_allowlist');
+    \Drupal::token()->resetInfo();
   }
 
 }

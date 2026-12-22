@@ -6,4 +6,10 @@ services:
   Drupal\email_registration\UsernameGenerator: '@email_registration.username_generator'
   email_registration.username_generator:
     class: Drupal\email_registration\UsernameGenerator
-    arguments: ['@uuid']
+    arguments: ['@uuid', '@email_registration.username_cleaner']
+  Drupal\email_registration\UsernameCleaner: '@email_registration.username_cleaner'
+  email_registration.username_cleaner:
+    class: Drupal\email_registration\UsernameCleaner
+    autowire: true
+  Drupal\email_registration\LoginMessages:
+    autowire: true

@@ -145,15 +145,15 @@ class SettingsForm extends ConfigFormBase {
       '#default_value' => $config->get('front_title'),
       '#options' => [
         0 => $this->t('Use "Home" as title'),
-        1 => $this->t('Uses the site name from the configuration settings: if this option is not set, a translated value for "Home" will be used.'),
-        2 => $this->t('Use title menu parent'),
+        1 => $this->t('Use site name from the configuration.'),
+        2 => $this->t('Use title from menu parent'),
       ],
     ];
 
     $form['exclude_empty_url'] = [
       '#type' => 'checkbox',
       '#title' => $this->t('Exclude menu items with empty URLs'),
-      '#description' => $this->t('If TRUE, menu items whose Link fields resolves to an empty string (like in the case "&lt;none&gt;" was used) will not be included in the breadcrumb trail.'),
+      '#description' => $this->t('If TRUE, menu items whose Link field resolves to an empty string (like in the case "&lt;none&gt;" was used) will not be included in the breadcrumb trail.'),
       '#default_value' => $config->get('exclude_empty_url'),
     ];
 

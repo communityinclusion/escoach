@@ -174,7 +174,7 @@ class MarkerIconServiceTest extends UnitTestCase {
    * Creates a stream wrapper manager that preserves the test's vfs URIs.
    */
   private function streamWrapperManager(): StreamWrapperManagerInterface {
-    $manager = $this->createMock(StreamWrapperManagerInterface::class);
+    $manager = $this->createStub(StreamWrapperManagerInterface::class);
     $manager->method('normalizeUri')->willReturnArgument(0);
     return $manager;
   }

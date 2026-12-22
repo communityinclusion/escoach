@@ -4,91 +4,99 @@ declare(strict_types=1);
 
 namespace Drupal\email_registration\Controller;
 
+use Drupal\Core\Session\AccountProxyInterface;
+use Drupal\email_registration\LoginMessages;
 use Drupal\user\Controller\UserAuthenticationController;
+use Drupal\user\UserInterface;
+use Symfony\Component\DependencyInjection\ContainerInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 
 /**
- * Provides controllers for login with mail and password via HTTP requests.
+ * Adapts core HTTP login to login with an email address.
+ *
+ * Core login() finds the account through UserAuthenticationInterface, which
+ * this module replaces to accept an email address. Core
+ * getLoginFloodIdentifier() looks up the account by username only. With an
+ * email address it finds no account, so only the IP-based limit applies. This
+ * class looks up the flood identifier through lookupAccount() instead, and
+ * adds the email address to the login response.
+ *
+ * @see \Drupal\user\Controller\UserAuthenticationController::getLoginFloodIdentifier()
  */
 class UserHttpAuthenticationController extends UserAuthenticationController {
+
+  /**
+   * The login field setup and messages.
+   */
+  protected LoginMessages $loginMessages;
+
+  /**
+   * {@inheritdoc}
+   */
+  public static function create(ContainerInterface $container) {
+    $instance = parent::create($container);
+    $instance->loginMessages = $container->get(LoginMessages::class);
+    return $instance;
+  }
 
   /**
    * {@inheritdoc}
    */
   public function login(Request $request) {
+    try {
+      $response = parent::login($request);
+    }
+    catch (BadRequestHttpException $e) {
+      if ($e->getMessage() !== LoginMessages::CORE_UNRECOGNIZED_HTTP_MESSAGE) {
+        throw $e;
+      }
+      throw new BadRequestHttpException($this->loginMessages->unrecognizedHttp(), $e);
+    }
+    return $this->addMailToResponse($request, $response);
+  }
+
+  /**
+   * Adds the email address to the current_user data of a login response.
+   *
+   * Keeps the response format that this module returned before it used core
+   * HTTP login. Core returns the username, but not the email address.
+   *
+   * @param \Symfony\Component\HttpFoundation\Request $request
+   *   The login request.
+   * @param \Symfony\Component\HttpFoundation\Response $response
+   *   The response of a successful login.
+   *
+   * @return \Symfony\Component\HttpFoundation\Response
+   *   The response, with the email address if the user can view it.
+   */
+  protected function addMailToResponse(Request $request, Response $response): Response {
+    // Core's login finalizer set the logged-in user entity on the current
+    // user, so no load is needed.
+    // @see \Drupal\user\LoginFinalizer::finalizeLogin()
+    $current_user = $this->currentUser();
+    $account = $current_user instanceof AccountProxyInterface ? $current_user->getAccount() : $current_user;
+    // Use the same access check as core uses for the other fields.
+    if (!$account instanceof UserInterface || !$account->get('mail')->access('view', $account)) {
+      return $response;
+    }
     $format = $this->getRequestFormat($request);
-    $content = $request->getContent();
-    $credentials = $this->serializer->decode($content, $format);
+    $data = $this->serializer->decode((string) $response->getContent(), $format);
+    $data['current_user']['mail'] = $account->getEmail();
+    $response->setContent($this->serializer->encode($data, $format));
+    return $response;
+  }
 
-    // If a name is provided, fallback to
-    // \Drupal\user\Controller\UserAuthenticationController::login.
-    if (isset($credentials['name'])) {
-      return parent::login($request);
+  /**
+   * {@inheritdoc}
+   */
+  protected function getLoginFloodIdentifier(Request $request, $username) {
+    $account = $this->userAuth->lookupAccount($username);
+    if (!$account) {
+      return '';
     }
-
-    if (!isset($credentials['mail']) && !isset($credentials['pass'])) {
-      throw new BadRequestHttpException('Missing credentials.');
-    }
-
-    if (!isset($credentials['mail'])) {
-      throw new BadRequestHttpException('Missing credentials.mail.');
-    }
-    if (!isset($credentials['pass'])) {
-      throw new BadRequestHttpException('Missing credentials.pass.');
-    }
-
-    // Set default.
-    $name = '';
-
-    // If an email is provided, find the associated name.
-    if ($user = user_load_by_mail($credentials['mail'])) {
-      $name = $user->getAccountName();
-
-      $this->floodControl($request, $name);
-
-      if ($user->isBlocked()) {
-        throw new BadRequestHttpException('The user has not been activated or is blocked.');
-      }
-
-      if ($uid = $this->userAuth->authenticate($name, $credentials['pass'])) {
-        $this->userFloodControl->clear('user.http_login', $this->getLoginFloodIdentifier($request, $name));
-        /** @var \Drupal\user\UserInterface $user */
-        $user = $this->userStorage->load($uid);
-        $this->userLoginFinalize($user);
-
-        // Send basic metadata about the logged in user.
-        $response_data = [];
-        if ($user->get('uid')->access('view', $user)) {
-          $response_data['current_user']['uid'] = $user->id();
-        }
-        if ($user->get('roles')->access('view', $user)) {
-          $response_data['current_user']['roles'] = $user->getRoles();
-        }
-        if ($user->get('mail')->access('view', $user)) {
-          $response_data['current_user']['mail'] = $user->getEmail();
-        }
-        $response_data['csrf_token'] = $this->csrfToken->get('rest');
-
-        $logout_route = $this->routeProvider->getRouteByName('user.logout.http');
-        // Trim '/' off path to match \Drupal\Core\Access\CsrfAccessCheck.
-        $logout_path = ltrim($logout_route->getPath(), '/');
-        $response_data['logout_token'] = $this->csrfToken->get($logout_path);
-
-        $encoded_response_data = $this->serializer->encode($response_data, $format);
-        return new Response($encoded_response_data);
-      }
-    }
-
-    $flood_config = $this->config('user.flood');
-    if ($identifier = $this->getLoginFloodIdentifier($request, $name)) {
-      $this->userFloodControl->register('user.http_login', $flood_config->get('user_window'), $identifier);
-    }
-
-    // Always register an IP-based failed login event.
-    $this->userFloodControl->register('user.failed_login_ip', $flood_config->get('ip_window'));
-    throw new BadRequestHttpException('Sorry, unrecognized email or password.');
+    return parent::getLoginFloodIdentifier($request, $account->getAccountName());
   }
 
 }

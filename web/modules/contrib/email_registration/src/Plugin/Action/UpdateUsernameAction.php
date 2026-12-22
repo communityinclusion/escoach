@@ -4,22 +4,23 @@ declare(strict_types=1);
 
 namespace Drupal\email_registration\Plugin\Action;
 
+use Drupal\Core\Action\Attribute\Action;
 use Drupal\Core\Action\Plugin\Action\EntityActionBase;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\Core\Session\AccountInterface;
+use Drupal\Core\StringTranslation\TranslatableMarkup;
 use Drupal\email_registration\UsernameGenerator;
 use Drupal\user\UserInterface;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 
 /**
  * Auto username rename bulk action.
- *
- * @Action(
- *   id = "email_registration_update_username",
- *   label = @Translation("Update username (from email_registration)"),
- *   type = "user",
- * )
  */
+#[Action(
+  id: 'email_registration_update_username',
+  label: new TranslatableMarkup('Update username (from email_registration)'),
+  type: 'user',
+)]
 class UpdateUsernameAction extends EntityActionBase {
 
   /**
@@ -40,7 +41,7 @@ class UpdateUsernameAction extends EntityActionBase {
   /**
    * {@inheritdoc}
    */
-  public static function create(ContainerInterface $container, array $configuration, $plugin_id, $plugin_definition) {
+  public static function create(ContainerInterface $container, array $configuration, $plugin_id, $plugin_definition): static {
     return new static(
       $configuration,
       $plugin_id,
@@ -53,11 +54,11 @@ class UpdateUsernameAction extends EntityActionBase {
   /**
    * {@inheritdoc}
    */
-  public function execute($account = NULL) {
+  public function execute($account = NULL): void {
     // Rename the given user:
     if (!empty($account) && $account instanceof UserInterface) {
       // Give the user a temporary 'email_registration_' username, so that
-      // our "email_registration_user_presave()" hook can execute:
+      // our hook_user_presave() implementation can execute:
       $account->setUsername($this->usernameGenerator->generateRandomUsername())->save();
     }
   }

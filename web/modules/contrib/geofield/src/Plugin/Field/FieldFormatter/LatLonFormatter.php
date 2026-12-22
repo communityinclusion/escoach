@@ -136,12 +136,13 @@ class LatLonFormatter extends GeofieldDefaultFormatter {
    * Generates the DMS expected components given a Point.
    *
    * @param \Point $point
-   *   The point to represent as DMS.
+   *   The point to represent as DMS. Typed as object, see
+   *   \Drupal\geofield\GeoPHP\GeoPHPInterface::load().
    *
    * @return array
    *   The DMS LatLon components
    */
-  protected function getDmsComponents(\Point $point) {
+  protected function getDmsComponents(object $point) {
     $dms_point = DmsConverter::decimalToDms($point->x(), $point->y());
     $components = [];
     foreach (['lat', 'lon'] as $component) {

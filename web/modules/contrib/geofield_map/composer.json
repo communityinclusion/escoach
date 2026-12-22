@@ -24,8 +24,8 @@
         }
     },
     "require": {
-        "drupal/core": "^10.3 || ^11",
-        "drupal/geofield": "^1.31 || ^10.3"
+        "drupal/core": "^10.3 || ^11 || ^12",
+        "drupal/geofield": "^10.3.7"
     },
     "require-dev": {
         "drupal/key": "^1.0"

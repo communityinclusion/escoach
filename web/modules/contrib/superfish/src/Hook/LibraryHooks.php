@@ -84,6 +84,8 @@ final class LibraryHooks {
         'css' => [
           'base' => [$superfish_library_path . '/css/superfish.css' => []],
         ],
+        'dependencies' => ['core/jquery'],
+        'after' => ['core/jquery'],
       ],
     ];
 
@@ -122,6 +124,8 @@ final class LibraryHooks {
     if ($easing_library_path = SuperfishLibrary::path('easing')) {
       $libraries['superfish_easing'] = [
         'js' => ['/' . $easing_library_path . '/jquery.easing.js' => []],
+        'dependencies' => ['core/jquery'],
+        'after' => ['core/jquery'],
       ];
     }
 

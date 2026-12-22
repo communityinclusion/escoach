@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace Drupal\email_registration\Plugin\Commerce\CheckoutPane;
 
+use Drupal\commerce_checkout\Attribute\CommerceCheckoutPane;
 use Drupal\commerce_checkout\Plugin\Commerce\CheckoutFlow\CheckoutFlowInterface;
 use Drupal\commerce_checkout\Plugin\Commerce\CheckoutPane\CompletionRegister;
 use Drupal\Core\Form\FormStateInterface;
+use Drupal\Core\StringTranslation\TranslatableMarkup;
 use Drupal\email_registration\UsernameGenerator;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 
@@ -14,12 +16,11 @@ use Symfony\Component\DependencyInjection\ContainerInterface;
  * Provides the registration pane without username.
  *
  * Assumes email_registration is enabled.
- *
- * @CommerceCheckoutPane(
- *   id = "email_registration_completion_registration",
- *   label = @Translation("Email registration guest registration after checkout"),
- * )
  */
+#[CommerceCheckoutPane(
+  id: 'email_registration_completion_registration',
+  label: new TranslatableMarkup('Email registration guest registration after checkout'),
+)]
 class EmailRegistrationCompletionRegistration extends CompletionRegister {
 
   /**
@@ -43,7 +44,7 @@ class EmailRegistrationCompletionRegistration extends CompletionRegister {
     $pane_form = parent::buildPaneForm($pane_form, $form_state, $complete_form);
 
     // Set a temporary username, which gets overwritten through
-    // "email_registration_user_presave()":
+    // EmailRegistrationHooks::userPresave():
     $pane_form['name'] = [
       '#type' => 'hidden',
       '#value' => $this->usernameGenerator->generateRandomUsername(),

@@ -21,6 +21,11 @@ services:
     parent: default_plugin_manager
   Drupal\geofield\Plugin\GeofieldProximitySourceManager: '@plugin.manager.geofield_proximity_source'
 
+  geofield.service:
+    class: Drupal\geofield\Services\GeofieldService
+    arguments: ['@database']
+  Drupal\geofield\Services\GeofieldService: '@geofield.service'
+
   Drupal\geofield\Hook\GeofieldHooks:
     class: Drupal\geofield\Hook\GeofieldHooks
     autowire: true

@@ -30,3 +30,5 @@ include:
 variables:
   OPT_IN_TEST_PREVIOUS_MAJOR: '1'
   OPT_IN_TEST_NEXT_MAJOR: '1'
+  # Temporarily suppress deprecations as they now cause failures for phpunit job.
+  _RUNTESTS_EXTRA: '--suppress-deprecations'

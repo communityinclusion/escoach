@@ -3,6 +3,7 @@
 namespace Drupal\token_custom\Entity;
 
 use Drupal\Core\Entity\ContentEntityBase;
+use Drupal\Core\Entity\EntityStorageInterface;
 use Drupal\Core\Entity\EntityTypeInterface;
 use Drupal\Core\Field\BaseFieldDefinition;
 use Drupal\token_custom\TokenCustomInterface;
@@ -19,6 +20,7 @@ use Drupal\token_custom\TokenCustomInterface;
  *     "access" = "Drupal\Core\Entity\EntityAccessControlHandler",
  *     "view_builder" = "Drupal\Core\Entity\EntityViewBuilder",
  *     "list_builder" = "Drupal\token_custom\TokenCustomListBuilder",
+ *     "views_data" = "Drupal\views\EntityViewsData",
  *     "form" = {
  *       "add" = "Drupal\token_custom\Form\TokenCustomForm",
  *       "edit" = "Drupal\token_custom\Form\TokenCustomForm",
@@ -42,6 +44,7 @@ use Drupal\token_custom\TokenCustomInterface;
  *   bundle_entity_type = "token_custom_type",
  *   permission_granularity = "entity_type",
  *   admin_permission = "administer custom tokens",
+ *   field_ui_base_route = "entity.token_custom_type.edit_form",
  *   links = {
  *     "collection" = "/admin/structure/token-custom",
  *     "canonical" = "/admin/structure/token-custom/manage/{token_custom}",
@@ -141,6 +144,23 @@ class TokenCustom extends ContentEntityBase implements TokenCustomInterface {
       ->setDisplayConfigurable('form', TRUE);
 
     return $fields;
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  public function postSave(EntityStorageInterface $storage, $update = TRUE) {
+    parent::postSave($storage, $update);
+    // Make new and changed tokens available in the token info.
+    \Drupal::token()->resetInfo();
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  public static function postDelete(EntityStorageInterface $storage, array $entities) {
+    parent::postDelete($storage, $entities);
+    \Drupal::token()->resetInfo();
   }
 
   /**
